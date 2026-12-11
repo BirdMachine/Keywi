@@ -1,6 +1,5 @@
 package com.dessalines.thumbkey
 
-import android.inputmethodservice.InputMethodService
 import android.util.Log
 import android.view.KeyEvent
 import android.view.inputmethod.CursorAnchorInfo
@@ -33,7 +32,7 @@ import com.dessalines.thumbkey.utils.ThumbKeyClipboardManager
 import com.dessalines.thumbkey.utils.toBool
 
 class IMEService :
-    InputMethodService(),
+    PaletteInputMethodService(),
     LifecycleOwner,
     ViewModelStoreOwner,
     SavedStateRegistryOwner {
@@ -66,20 +65,13 @@ class IMEService :
         private set
     private var clipboardManager: ThumbKeyClipboardManager? = null
 
-    /**
-     * During Palette search, expose a lightweight proxy that turns ordinary Keywi commits and
-     * deletes into edits of the Palette query. Everything else still reaches the host editor.
-     *
-     * Most of Keywi's synchronous key-processing code expects a live connection, so retain the
-     * historical non-null override there. Async/lifecycle-sensitive code must use
-     * [activeInputConnectionOrNull] instead.
-     */
-    override fun getCurrentInputConnection(): InputConnection = checkNotNull(activeInputConnectionOrNull()) { "No active input connection" }
-
-    fun activeInputConnectionOrNull(): InputConnection? {
-        val target = super.getCurrentInputConnection() ?: return null
+    /** Preserve Android's nullable connection contract during start/finish/destroy callbacks. */
+    override fun interceptInputConnection(target: InputConnection?): InputConnection? {
+        if (target == null) return null
         return if (PaletteSearchCapture.shouldCapture()) PaletteSearchInputConnection(target) else target
     }
+
+    fun activeInputConnectionOrNull(): InputConnection? = currentInputConnection
 
     private class PaletteSearchInputConnection(
         target: InputConnection,
