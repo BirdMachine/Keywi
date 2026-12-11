@@ -137,6 +137,11 @@ internal class DriveProvider(
         require(isDigest(digest) && sha256(data) == digest)
         val name = "$BLOB_PREFIX$digest"
         if (find(name).isNotEmpty()) return
+        if (data.size > 5_000_000) {
+            uploadLargeMedia(name, data)
+            known.remove(name)
+            return
+        }
         val boundary = "keywi-${UUID.randomUUID()}"
         val meta = metadata(name).toString()
         val header =
@@ -151,6 +156,30 @@ internal class DriveProvider(
             parts = listOf(header, data, trailer),
         )
         known.remove(name)
+    }
+
+    private fun uploadLargeMedia(
+        name: String,
+        data: ByteArray,
+    ) {
+        var location: String? = null
+        response(
+            "$UPLOAD/files?uploadType=resumable&fields=id",
+            type = "application/json",
+            parts = listOf(metadata(name).toString().encodeToByteArray()),
+            headers =
+                mapOf(
+                    "X-Upload-Content-Type" to "application/octet-stream",
+                    "X-Upload-Content-Length" to data.size.toString(),
+                ),
+            receiveLocation = { location = it },
+        )
+        val session = URL(location ?: throw RetrySync("Drive did not return an upload session"))
+        require(
+            session.protocol == "https" && session.host in setOf("www.googleapis.com", "content.googleapis.com") &&
+                session.userInfo == null && session.port in setOf(-1, 443),
+        ) { "Invalid Drive upload destination" }
+        response(session.toExternalForm(), type = "application/octet-stream", parts = listOf(data), method = "PUT")
     }
 
     override fun publish(revision: Revision) {
@@ -194,6 +223,9 @@ internal class DriveProvider(
         type: String? = null,
         parts: List<ByteArray> = emptyList(),
         limit: Int = MANIFEST_LIMIT,
+        method: String = if (type == null) "GET" else "POST",
+        headers: Map<String, String> = emptyMap(),
+        receiveLocation: ((String?) -> Unit)? = null,
     ): ByteArray {
         val connection = URL(url).openConnection() as HttpURLConnection
         try {
@@ -201,8 +233,9 @@ internal class DriveProvider(
             connection.connectTimeout = 20_000
             connection.readTimeout = 30_000
             connection.setRequestProperty("Authorization", "Bearer $token")
+            connection.requestMethod = method
+            headers.forEach(connection::setRequestProperty)
             if (type != null) {
-                connection.requestMethod = "POST"
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", type)
                 connection.setFixedLengthStreamingMode(parts.sumOf { it.size })
@@ -210,7 +243,12 @@ internal class DriveProvider(
             }
             return when (val status = connection.responseCode) {
                 in 200..299 -> {
+                    receiveLocation?.invoke(connection.getHeaderField("Location"))
                     connection.inputStream.use { it.readBounded(limit) }
+                }
+
+                308 -> {
+                    throw RetrySync("Drive is still waiting for media. The incomplete file will be retried.")
                 }
 
                 401 -> {
