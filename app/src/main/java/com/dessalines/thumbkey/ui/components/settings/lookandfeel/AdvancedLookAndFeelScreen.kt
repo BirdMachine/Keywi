@@ -1,6 +1,17 @@
 package com.dessalines.thumbkey.ui.components.settings.lookandfeel
 
 import android.content.Intent
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.testTag
+import com.dessalines.thumbkey.ui.components.settings.GlassRailDensity
+import com.dessalines.thumbkey.ui.components.settings.GlassRailIntensity
+import com.dessalines.thumbkey.ui.components.settings.GlassRailPattern
+import com.dessalines.thumbkey.ui.components.settings.GlassRailPreferences
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -35,7 +46,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -43,7 +53,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -87,24 +96,38 @@ import kotlin.math.roundToInt
 import com.dessalines.thumbkey.ui.components.settings.GemButton as Button
 import com.dessalines.thumbkey.ui.components.settings.GemSettingsTopAppBar as SimpleTopAppBar
 
+/** Top-level editors are destinations; detailed color/gradient controls stay local to their page. */
+enum class ThemeEditorPage(val route: String, val title: String, val summary: String) {
+    BACKGROUND("themeBackground", "Keyboard background", "Images, GIFs, opacity and gradients"),
+    SUGGESTIONS("themeSuggestions", "Suggestion bar", "Toolbar, lozenges and current-word highlight"),
+    KEYS("themeKeys", "Keys", "Fill, borders, shadows and individual key designs"),
+    TYPOGRAPHY("themeTypography", "Typography", "Fonts, key labels and suggestion motion"),
+    TAP_EFFECTS("themeTapEffects", "Tap effects", "Tap colors, fade frames, drag trails and GIF / PNG overlays"),
+}
+
+/** All editor entry points protect a named theme before changing its live appearance. */
+fun openThemeEditorPage(context: android.content.Context, navController: NavController, page: ThemeEditorPage) {
+    val active = ThemeEngine.loadActive(context)
+    if (active.id != CUSTOM_THEME_ID) ThemeEngine.beginEditing(context, active)
+    navController.navigate(page.route)
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdvancedLookAndFeelScreen(navController: NavController) {
-    val scrollState = rememberScrollState()
     val context = LocalContext.current
     var keywiEnabled by remember { mutableStateOf(KeywiAppearancePreferences.load(context)) }
-    val openingTheme = remember(context) { ThemeEngine.captureCurrent(context, "Opening appearance", CUSTOM_THEME_ID) }
-    var editNotice by remember { mutableStateOf<String?>(null) }
-    var editorRevision by remember { mutableIntStateOf(0) }
-
-    val editorBackground = if (com.dessalines.thumbkey.ui.components.settings.LocalSettingsDrip.current != null) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surface
-    Scaffold(containerColor = editorBackground, topBar = { SimpleTopAppBar(text = "Theme editor", navController = navController) }) { padding ->
+    // Navigation disposes the hub's composition. Keep the original snapshot across subpage visits.
+    val openingTheme = rememberSaveable {
+        ThemeEngine.export(ThemeEngine.captureCurrent(context, "Opening appearance", CUSTOM_THEME_ID))
+    }
+    var editNotice by rememberSaveable { mutableStateOf<String?>(null) }
+    var editorRevision by rememberSaveable { mutableIntStateOf(0) }
+    val editorBackground = if (com.dessalines.thumbkey.ui.components.settings.LocalSettingsDrip.current != null) Color.Transparent else MaterialTheme.colorScheme.surface
+    Scaffold(containerColor = editorBackground, topBar = { SimpleTopAppBar(text = "Advanced themes", navController = navController) }) { padding ->
         Column(
-            Modifier
-                .padding(padding)
-                .verticalScroll(scrollState)
-                .background(editorBackground)
-                .imePadding(),
+            Modifier.padding(padding).verticalScroll(rememberScrollState()).background(editorBackground).imePadding(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(gemSectionModifier(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).padding(end = 12.dp)) {
@@ -117,77 +140,72 @@ fun AdvancedLookAndFeelScreen(navController: NavController) {
                 })
             }
             if (keywiEnabled) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = {
                         ThemeEngine.saveCustom(context, ThemeEngine.captureCurrent(context, "Custom", CUSTOM_THEME_ID))
                         editNotice = "Saved to Custom. Use Save as… in Theme manager to add it to the library."
                     }, modifier = Modifier.weight(1f)) { Text("Save") }
                     OutlinedButton(onClick = {
-                        ThemeEngine.apply(context, openingTheme)
+                        ThemeEngine.apply(context, ThemeEngine.decode(openingTheme).getOrThrow())
                         editorRevision++
-                        editNotice = "Reverted. All appearance controls have been refreshed."
+                        editNotice = "Appearance restored to when you opened Advanced themes."
                     }, modifier = Modifier.weight(1f)) { Text("Revert") }
                 }
-                editNotice?.let { Text(it, Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall) }
-                key(editorRevision) { KeywiThemeTestBench() }
-                Text(
-                    "✦ Live theme tuning",
-                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    style = MaterialTheme.typography.titleMedium,
+            }
+            editNotice?.let { Text(it, Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall) }
+            GlassRailPatternPicker()
+            Text("Choose a page to tune your theme.", Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodyMedium)
+            ThemeEditorPage.entries.forEach { page ->
+                com.dessalines.thumbkey.ui.components.settings.GemNavigationPreference(
+                    title = { Text(page.title) },
+                    summary = { Text(page.summary) },
+                    enabled = keywiEnabled || page == ThemeEditorPage.TAP_EFFECTS,
+                    onClick = { openThemeEditorPage(context, navController, page) },
                 )
-                Text(
-                    "Use the test keyboard in Theme manager to inspect the actual geometry.",
-                    Modifier.padding(horizontal = 16.dp),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                key(editorRevision) {
-                    ThemeEditorFold("Keyboard background", "Image, GIF, opacity and gradients", true) {
-                        SurfaceThemeSection(
-                            "Main backdrop",
-                            "The large space behind and around the keys.",
-                            BackdropThemePreferences::load,
-                            BackdropThemePreferences::save,
-                        )
-                    }
-                    ThemeEditorFold("Suggestion bar", "Toolbar, lozenges and current-word highlight") {
-                        SurfaceThemeSection(
-                            "Suggestion toolbar",
-                            "The strip behind suggestion lozenges and the ✨ toggle.",
-                            ToolbarThemePreferences::load,
-                            ToolbarThemePreferences::save,
-                            true,
-                        )
-                        SuggestionLozengeAppearanceSection()
-                    }
-                    ThemeEditorFold("Keys", "Fill, borders, shadows and key surfaces", true) {
-                        KeyAppearanceSection { navController.navigate("advancedKeyWordSelection") }
-                    }
-                    ThemeEditorFold("Typography", "Key labels, fonts and suggestion text") {
-                        FontAndSuggestionSection()
-                    }
-                }
-                OutlinedButton(onClick = { navController.navigate("keypressEffects") }, modifier = Modifier.padding(16.dp)) {
-                    Text("Key flashes, drag trails & GIF / PNG effects")
-                }
+            }
+            if (!keywiEnabled) {
+                Text("Enable custom keyboard backgrounds to edit appearance. Tap effects are available independently.", Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall)
+            }
+            Text("Save captures appearance and key-flash settings into Custom. Action artwork and sounds remain separate.", Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall)
+            key(editorRevision) { KeywiThemeTestBench() }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ThemeEditorPageScreen(navController: NavController, page: ThemeEditorPage) {
+    val context = LocalContext.current
+    val editorBackground = if (com.dessalines.thumbkey.ui.components.settings.LocalSettingsDrip.current != null) Color.Transparent else MaterialTheme.colorScheme.surface
+    Scaffold(containerColor = editorBackground, topBar = { SimpleTopAppBar(text = page.title, navController = navController) }) { padding ->
+        Column(
+            Modifier.padding(padding).verticalScroll(rememberScrollState()).imePadding(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(page.summary, Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodyMedium)
+            Text("Changes apply as you edit. Try them in the keyboard below.", Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall)
+            if (page != ThemeEditorPage.TAP_EFFECTS && !KeywiAppearancePreferences.load(context)) {
+                Text("Enable custom keyboard backgrounds in Advanced themes to edit this page.", Modifier.padding(16.dp))
             } else {
-                Column(
-                    Modifier.fillMaxWidth().alpha(0.42f).padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text("Main backdrop", style = MaterialTheme.typography.titleLarge)
-                    Text("Suggestion toolbar", style = MaterialTheme.typography.titleLarge)
-                    Text("Keys", style = MaterialTheme.typography.titleSmall)
-                    Text("Typography", style = MaterialTheme.typography.titleSmall)
-                    Text("Suggestions", style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        "Enable custom keyboard backgrounds to edit Keywi appearance settings.",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    when (page) {
+                        ThemeEditorPage.BACKGROUND -> SurfaceThemeSection("Main backdrop", "The large space behind and around the keys.", BackdropThemePreferences::load, BackdropThemePreferences::save)
+                        ThemeEditorPage.SUGGESTIONS -> {
+                            SurfaceThemeSection("Suggestion toolbar", "The strip behind suggestion lozenges and the ✨ toggle.", ToolbarThemePreferences::load, ToolbarThemePreferences::save, true)
+                            SuggestionLozengeAppearanceSection()
+                        }
+                        ThemeEditorPage.KEYS -> KeyAppearanceSection { navController.navigate("advancedKeyWordSelection") }
+                        ThemeEditorPage.TYPOGRAPHY -> FontAndSuggestionSection()
+                        ThemeEditorPage.TAP_EFFECTS -> {
+                            com.dessalines.thumbkey.effects.FeedbackModeControl()
+                            Text("Key flash, fade and drag trails are included in schema 4 themes. Action artwork remains separate.", style = MaterialTheme.typography.bodySmall)
+                            com.dessalines.thumbkey.ui.components.settings.AccentFeedbackEditor(modifier = Modifier)
+                            com.dessalines.thumbkey.ui.components.settings.boards.ActionOverlaySettingsContent()
+                        }
+                    }
                 }
             }
+            KeywiThemeTestBench()
         }
     }
 }
@@ -485,13 +503,63 @@ private fun SuggestionLozengeAppearanceSection() {
 private fun KeyAppearanceSection(onOpenKeyDesign: () -> Unit) {
     val context = LocalContext.current
     var state by remember { mutableStateOf(KeyThemePreferences.load(context)) }
+    var recipeUndo by remember { mutableStateOf<KeyThemeState?>(null) }
+    var activeRecipe by remember { mutableStateOf<KeyMaterialRecipe?>(null) }
 
     fun persist(next: KeyThemeState) {
+        recipeUndo = null
+        activeRecipe = null
         state = next
         KeyThemePreferences.save(context, next)
     }
+
+    fun applyRecipe(recipe: KeyMaterialRecipe) {
+        recipeUndo = state
+        activeRecipe = recipe
+        state = recipe.applyTo(state)
+        KeyThemePreferences.save(context, state)
+    }
+
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("Keys", style = MaterialTheme.typography.titleSmall)
+        Text("Material recipes", style = MaterialTheme.typography.titleSmall)
+        Text(
+            "One-tap global key finishes. Your individual key and group designs stay intact.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            KeyMaterialRecipe.entries.forEach { recipe ->
+                OutlinedButton(
+                    onClick = { applyRecipe(recipe) },
+                    modifier = Modifier.testTag("material-recipe:${recipe.name}"),
+                ) {
+                    val preview = recipe.applyTo(KeyThemeState())
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            Modifier.size(18.dp)
+                                .clip(RoundedCornerShape(5.dp))
+                                .background(Brush.linearGradient(preview.surfaceGradient.stops.map { it.color }))
+                                .border(1.dp, preview.borderGradient.stops.first().color, RoundedCornerShape(5.dp)),
+                        )
+                        Text(recipe.label)
+                    }
+                }
+            }
+        }
+        activeRecipe?.let { recipe ->
+            Text(recipe.description, style = MaterialTheme.typography.bodySmall)
+        }
+        recipeUndo?.let { previous ->
+            OutlinedButton(onClick = { persist(previous) }, modifier = Modifier.testTag("material-recipe:undo")) {
+                Text("Undo last recipe")
+            }
+        }
         OutlinedButton(onClick = onOpenKeyDesign, modifier = Modifier.fillMaxWidth()) { Text("Design individual keys & groups") }
         Text("Key surface", style = MaterialTheme.typography.titleSmall)
         ChipRow(KeySurfaceStyle.entries, state.surfaceStyle, {
@@ -691,21 +759,138 @@ private fun GradientEditor(
     }
 }
 
-/** Independent editor sections retain a clear connection to their controls as they expand. */
+/** Lightweight section shortcuts keep deep customization discoverable without a new editor hierarchy. */
 @Composable
-private fun ThemeEditorFold(
+internal fun ThemeEditorJumpBar(
+    selectedTitle: String?,
+    onJump: (String) -> Unit,
+) {
+    // Short aliases avoid duplicating the fold headings in accessibility/text searches.
+    val sections = listOf(
+        "Keyboard background" to "Backdrop",
+        "Suggestion bar" to "Suggestions",
+        "Keys" to "Key faces",
+        "Typography" to "Fonts",
+    )
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Text(
+            "Jump to a section · swipe for more",
+            Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+            style = MaterialTheme.typography.labelMedium,
+        )
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            sections.forEach { (title, label) ->
+                FilterChip(
+                    selected = selectedTitle == title,
+                    onClick = { onJump(title) },
+                    label = { Text(label) },
+                    modifier = Modifier.testTag("theme-jump:$title"),
+                )
+            }
+        }
+    }
+}
+
+/** Independent editor sections retain their manual expansion state; shortcuts reopen and scroll to a target. */
+@Composable
+internal fun ThemeEditorFold(
     title: String,
     subtitle: String,
     initiallyExpanded: Boolean = false,
+    jumpTarget: String? = null,
+    jumpRevision: Int = 0,
     content: @Composable () -> Unit,
 ) {
     var expanded by rememberSaveable(title) { mutableStateOf(initiallyExpanded) }
+    val bringIntoView = remember { BringIntoViewRequester() }
+    LaunchedEffect(jumpRevision) {
+        if (jumpRevision > 0 && jumpTarget == title) {
+            expanded = true
+            // Let the expansion reach the layout pass before asking the scroll container to reveal it.
+            withFrameNanos { }
+            bringIntoView.bringIntoView()
+        }
+    }
     ThemeEditorExpandableSection(
         title = title,
         subtitle = subtitle,
         expanded = expanded,
         onExpandedChange = { expanded = it },
         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+        headerModifier = Modifier.bringIntoViewRequester(bringIntoView),
         content = content,
     )
+}
+
+/** A reversible studio control for settings sliders, independent of keyboard theme exports. */
+@Composable
+internal fun GlassRailPatternPicker() {
+    val context = LocalContext.current
+    var pattern by remember(context) { mutableStateOf(GlassRailPreferences.load(context)) }
+    var density by remember(context) { mutableStateOf(GlassRailPreferences.loadDensity(context)) }
+    var intensity by remember(context) { mutableStateOf(GlassRailPreferences.loadIntensity(context)) }
+    var preview by rememberSaveable { mutableStateOf(.58f) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Text("Studio slider textures", style = MaterialTheme.typography.titleSmall)
+        Text(
+            "Decorates the unfilled rails of settings sliders. Saved locally; does not alter the keyboard theme.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            GlassRailPattern.entries.forEach { option ->
+                FilterChip(
+                    selected = pattern == option,
+                    onClick = {
+                        pattern = option
+                        GlassRailPreferences.save(context, option)
+                    },
+                    label = { Text(option.label) },
+                    modifier = Modifier.testTag("glass-rail:${option.name}"),
+                )
+            }
+        }
+        Text("Pattern spacing", style = MaterialTheme.typography.labelMedium)
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            GlassRailDensity.entries.forEach { option ->
+                FilterChip(
+                    selected = density == option,
+                    onClick = {
+                        density = option
+                        GlassRailPreferences.saveDensity(context, option)
+                    },
+                    enabled = pattern != GlassRailPattern.PLAIN,
+                    label = { Text(option.label) },
+                    modifier = Modifier.testTag("glass-rail-density:${option.name}"),
+                )
+            }
+        }
+        Text("Pattern contrast", style = MaterialTheme.typography.labelMedium)
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            GlassRailIntensity.entries.forEach { option ->
+                FilterChip(
+                    selected = intensity == option,
+                    onClick = {
+                        intensity = option
+                        GlassRailPreferences.saveIntensity(context, option)
+                    },
+                    enabled = pattern != GlassRailPattern.PLAIN,
+                    label = { Text(option.label) },
+                    modifier = Modifier.testTag("glass-rail-intensity:${option.name}"),
+                )
+            }
+        }
+        Slider(preview, { preview = it }, valueRange = 0f..1f, railPattern = pattern, railDensity = density, railIntensity = intensity)
+    }
 }

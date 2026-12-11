@@ -50,6 +50,7 @@ import com.dessalines.thumbkey.ui.components.settings.GemOutlinedButton as Outli
 fun ThemeManagerSection(
     onThemeApplied: () -> Unit,
     onEditTheme: () -> Unit,
+    refreshRevision: Int = 0,
 ) {
     val context = LocalContext.current
     ThemeEngine.ensureMigrated(context)
@@ -57,8 +58,14 @@ fun ThemeManagerSection(
     var refresh by remember { mutableStateOf(0) }
     var expanded by remember { mutableStateOf(false) }
     var naming by remember { mutableStateOf(false) }
+    var pendingThemeId by remember { mutableStateOf<String?>(null) }
+    var confirmReset by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
+    var nameError by remember { mutableStateOf<String?>(null) }
+    var overwriteTarget by remember { mutableStateOf<ThemeDocument?>(null) }
+    var updateTarget by remember { mutableStateOf<ThemeDocument?>(null) }
+    var deleteTarget by remember { mutableStateOf<ThemeDocument?>(null) }
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
 
@@ -77,6 +84,28 @@ fun ThemeManagerSection(
         onThemeApplied()
     }
 
+    fun saveNamed(selectedName: String, overwriteId: String? = null) {
+        scope.launch {
+            busy = true
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    snapshotCustom()
+                    ThemeEngine.saveCustomAs(context, selectedName, overwriteId)
+                }
+            }
+            busy = false
+            result.fold(
+                onSuccess = { saved ->
+                    name = ""
+                    nameError = null
+                    naming = false
+                    changed(if (overwriteId == null) "Saved ${saved.name}" else "Updated ${saved.name}")
+                },
+                onFailure = { nameError = "Save failed: ${it.message}" },
+            )
+        }
+    }
+
     val importLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) {
@@ -92,7 +121,7 @@ fun ThemeManagerSection(
                                     val second = it.read()
                                     it.reset()
                                     if (first == 'P'.code && second == 'K'.code) {
-                                        ThemeEngine.importPackage(context, it).getOrThrow()
+                                        ThemeEngine.importPackageIntoLibrary(context, it).getOrThrow()
                                     } else {
                                         val output = ByteArrayOutputStream()
                                         val buffer = ByteArray(8192)
@@ -102,14 +131,19 @@ fun ThemeManagerSection(
                                             require(output.size() + count <= 1024 * 1024) { "Theme document is too large" }
                                             output.write(buffer, 0, count)
                                         }
-                                        ThemeEngine.importIntoCustom(context, output.toString("UTF-8")).getOrThrow()
+                                        ThemeEngine.importIntoLibrary(context, output.toString("UTF-8")).getOrThrow()
                                     }
                                 }
                             }
                         }
                     busy = false
                     result.fold(
-                        onSuccess = { changed("Imported into Custom, including assets") },
+                        onSuccess = { imported ->
+                            // The newly imported theme is only selected; active keyboard and Custom remain untouched.
+                            refresh++
+                            pendingThemeId = imported.id
+                            message = "Imported ${imported.name} to your library. Review its tile, then Apply selected theme if you want to use it."
+                        },
                         onFailure = { message = "Import failed: ${it.message ?: "invalid theme"}" },
                     )
                 }
@@ -141,7 +175,7 @@ fun ThemeManagerSection(
         }
 
     @Suppress("UNUSED_VARIABLE")
-    val refreshToken = refresh
+    val refreshToken = refresh + refreshRevision
     val current = active()
 
     Column(
@@ -150,7 +184,11 @@ fun ThemeManagerSection(
     ) {
         Text("✦ Saved themes", style = MaterialTheme.typography.titleMedium)
         Text(
-            "Images, GIFs and fonts live in Keywi's theme folders. Exports include these assets.",
+            "Themes include images, GIFs, fonts and key-flash colors, fade duration and drag-trail settings.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Text(
+            "Import adds a new saved theme without applying it or replacing Custom. Choose Apply selected theme when ready.",
             style = MaterialTheme.typography.bodySmall,
         )
         if (busy) Text("Copying theme files…", style = MaterialTheme.typography.bodySmall)
@@ -173,6 +211,7 @@ fun ThemeManagerSection(
         // Library tiles are rendered with each theme's actual saved backdrop.
         // The renderer resolves app-owned assets instead of depending on source URIs.
         val libraryThemes = listOf(ThemeEngine.customPreview(context)) + themes()
+        val pendingTheme = libraryThemes.firstOrNull { it.id == pendingThemeId && it.id != current.id }
         ThemeLibraryStrip(
             themes =
                 libraryThemes.map { theme ->
@@ -188,16 +227,48 @@ fun ThemeManagerSection(
                         }
                     }
                 },
-            selectedId = current.id,
+            selectedId = pendingTheme?.id ?: current.id,
+            activeId = current.id,
             onSelect = { id ->
-                if (!busy && id != current.id) {
-                    libraryThemes.firstOrNull { it.id == id }?.let {
-                        ThemeEngine.apply(context, it)
-                        changed()
-                    }
+                if (!busy) {
+                    // Browsing is never an implicit apply or an overwrite of live Custom edits.
+                    pendingThemeId = id.takeUnless { it == current.id }
+                    message = null
                 }
             },
         )
+        Text("Applied: ${current.name}. Tap another theme to select it without changing your keyboard.",
+            style = MaterialTheme.typography.bodySmall)
+        if (pendingTheme != null) {
+            Text("Selected: ${pendingTheme.name} (not applied). Its tile shows its saved backdrop; the test keyboard still shows your active theme.",
+                style = MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                Button(
+                    enabled = !busy,
+                    onClick = {
+                        val leavingCustom = current.id == CUSTOM_THEME_ID
+                        runCatching {
+                            // Custom's live controls can differ from its last saved manifest.
+                            // Save them before leaving, so reselecting Custom restores the scratch work.
+                            if (leavingCustom) snapshotCustom()
+                            ThemeEngine.apply(context, pendingTheme)
+                        }.fold(
+                            onSuccess = {
+                                pendingThemeId = null
+                                changed(
+                                    if (leavingCustom) "Applied ${pendingTheme.name}. Custom scratch edits were preserved."
+                                    else "Applied ${pendingTheme.name}.",
+                                )
+                            },
+                            onFailure = { message = "Could not apply theme: ${it.message ?: "unknown error"}" },
+                        )
+                    },
+                    modifier = Modifier.weight(1f),
+                ) { Text("Apply selected theme") }
+                OutlinedButton(enabled = !busy, onClick = { pendingThemeId = null },
+                    modifier = Modifier.weight(1f)) { Text("Cancel selection") }
+            }
+        }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             if (current.id != CUSTOM_THEME_ID) {
@@ -244,60 +315,140 @@ fun ThemeManagerSection(
             ) { Text("Export") }
         }
 
+        if (ThemeEngine.isSavedTheme(context, current.id)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(enabled = !busy, onClick = { updateTarget = current }, modifier = Modifier.weight(1f)) {
+                    Text("Update saved theme")
+                }
+                OutlinedButton(enabled = !busy, onClick = { deleteTarget = current }, modifier = Modifier.weight(1f)) {
+                    Text("Delete theme…")
+                }
+            }
+        }
+
         if (current.id == CUSTOM_THEME_ID) {
-            TextButton(onClick = {
-                ThemeEngine.resetCustom(context)
-                changed("Custom reset to defaults")
-            }) {
+            TextButton(enabled = !busy, onClick = { confirmReset = true }) {
                 Text("Reset Custom")
             }
         }
         message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
     }
 
-    if (naming) {
+    if (confirmReset) {
         AlertDialog(
-            onDismissRequest = { naming = false },
+            onDismissRequest = { confirmReset = false },
+            title = { Text("Reset Custom?") },
+            text = { Text("This replaces your current Custom scratch theme with defaults, including unsaved edits. Saved library themes will not change.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmReset = false
+                    runCatching { ThemeEngine.resetCustom(context) }.fold(
+                        onSuccess = {
+                            pendingThemeId = null
+                            changed("Custom reset to defaults")
+                        },
+                        onFailure = { message = "Reset failed: ${it.message ?: "unknown error"}" },
+                    )
+                }) { Text("Reset Custom") }
+            },
+            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Keep Custom") } },
+        )
+    }
+
+    if (naming && overwriteTarget == null) {
+        AlertDialog(
+            onDismissRequest = { if (!busy) naming = false },
             title = { Text("Save Custom as theme") },
             text = {
+                Column {
                 OutlinedTextField(
                     value = name,
-                    onValueChange = { name = it },
+                    onValueChange = { name = it; nameError = null },
+                    enabled = !busy,
+                    isError = nameError != null,
                     singleLine = true,
                     label = { Text("Theme name") },
                 )
+                nameError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                }
             },
             confirmButton = {
                 TextButton(
                     enabled = name.isNotBlank() && !busy,
                     onClick = {
-                        val selectedName = name
-                        scope.launch {
-                            busy = true
-                            val result =
-                                withContext(Dispatchers.IO) {
-                                    runCatching {
-                                        snapshotCustom()
-                                        ThemeEngine.saveCustomAs(context, selectedName)
-                                    }
-                                }
-                            busy = false
-                            result.fold(
-                                onSuccess = { saved ->
-                                    name = ""
-                                    naming = false
-                                    changed("Saved ${saved.name}")
-                                },
-                                onFailure = {
-                                    message = "Save failed: ${it.message}"
-                                    naming = false
-                                },
-                            )
+                        val selectedName = name.trim()
+                        val matches = ThemeEngine.themesNamed(context, selectedName)
+                        when {
+                            matches.isEmpty() -> saveNamed(selectedName)
+                            matches.size > 1 -> nameError = "Several themes have this name. Choose a unique name, or select one and use Update saved theme."
+                            !ThemeEngine.isSavedTheme(context, matches.single().id) -> nameError = "Built-in themes cannot be overwritten. Choose another name."
+                            else -> overwriteTarget = matches.single()
                         }
                     },
                 ) { Text("Save") }
             },
-            dismissButton = { TextButton(onClick = { naming = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(enabled = !busy, onClick = { naming = false }) { Text("Cancel") } },
+        )
+    }
+
+    overwriteTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { overwriteTarget = null },
+            title = { Text("Name exists — overwrite?") },
+            text = { Text("Replace “${target.name}” with your current Custom theme? The saved theme keeps its identity.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    overwriteTarget = null
+                    saveNamed(name.trim(), target.id)
+                }) { Text("Overwrite") }
+            },
+            dismissButton = { TextButton(onClick = { overwriteTarget = null }) { Text("Cancel") } },
+        )
+    }
+
+    updateTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { updateTarget = null },
+            title = { Text("Update saved theme?") },
+            text = { Text("Save the current appearance, including key-flash settings, over “${target.name}”? Custom is kept intact.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    updateTarget = null
+                    scope.launch {
+                        busy = true
+                        val result = withContext(Dispatchers.IO) { runCatching { ThemeEngine.updateSavedTheme(context, target.id) } }
+                        busy = false
+                        result.fold(
+                            onSuccess = { changed("Updated ${it.name}") },
+                            onFailure = { message = "Update failed: ${it.message}" },
+                        )
+                    }
+                }) { Text("Update") }
+            },
+            dismissButton = { TextButton(onClick = { updateTarget = null }) { Text("Cancel") } },
+        )
+    }
+
+    deleteTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text("Delete saved theme?") },
+            text = { Text("Delete “${target.name}” and its saved media? If active, the keyboard switches to Custom. Your Custom edits are kept.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleteTarget = null
+                    scope.launch {
+                        busy = true
+                        val result = withContext(Dispatchers.IO) { runCatching { ThemeEngine.deleteSavedTheme(context, target.id) } }
+                        busy = false
+                        result.fold(
+                            onSuccess = { changed("Deleted ${target.name}") },
+                            onFailure = { message = "Delete failed: ${it.message}" },
+                        )
+                    }
+                }) { Text("Delete") }
+            },
+            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("Cancel") } },
         )
     }
 }
