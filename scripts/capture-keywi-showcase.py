@@ -13,7 +13,7 @@ def adb(*args, **kwargs):
     return subprocess.run(["adb", *args], check=True, **kwargs)
 
 def shell(*args):
-    return adb("shell", *args, capture_output=True, text=True).stdout
+    return adb("shell", *args, capture_output=True, text=True, errors="replace").stdout
 
 def nodes():
     for attempt in range(5):
@@ -87,6 +87,8 @@ def screenshot(name):
     (OUT / f"{name}.xml").write_text(shell("cat", "/sdcard/keywi-window.xml"))
 
 adb("wait-for-device")
+shell("input", "keyevent", "KEYCODE_WAKEUP")
+shell("wm", "dismiss-keyguard")
 shell("logcat", "-c")
 shell("wm", "size", "1080x2400")
 shell("wm", "density", "420")

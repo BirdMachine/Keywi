@@ -38,7 +38,9 @@ jobs:
       - name: Prepare Android emulator build
         uses: ./.github/actions/setup-android-emulator
       - name: Build Keywi
-        run: ./gradlew assembleDebug
+        run: |
+          ./gradlew assembleDebug
+          ./gradlew --stop
       - name: Capture real keyboard
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -47,7 +49,9 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          ram-size: 2048M
+          cores: 2
+          emulator-options: -no-window -gpu swiftshader_indirect -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
           script: python3 scripts/capture-keywi-showcase.py
       - name: Upload captures and verification
         if: always()
