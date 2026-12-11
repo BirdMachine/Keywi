@@ -73,6 +73,8 @@ prefs = '<?xml version="1.0" encoding="utf-8"?><map><string name="active_facet">
 adb("shell", f"run-as {PKG} sh -c 'cat > shared_prefs/keywi_gem_cut_preferences.xml'", input=prefs, text=True)
 shell("ime", "enable", ime)
 shell("ime", "set", ime)
+# CI emulators report a hardware keyboard; request the actual soft IME as well.
+shell("settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
 shell("am", "start", "-n", f"{PKG}/com.dessalines.thumbkey.MainActivity", "--es", "startRoute", "settings")
 time.sleep(8)
 with (OUT / "settings-open.png").open("wb") as file:
@@ -92,7 +94,14 @@ else:
     raise RuntimeError("Could not reach Keywi's settings test field")
 time.sleep(3)
 try:
-    assert find("Keywi settings") is not None, "HK settings shortcut missing in live IME"
+    # Allow IME animation/binding to finish, retaining evidence on failure.
+    for attempt in range(10):
+        if find("Keywi settings") is not None:
+            break
+        time.sleep(1)
+    else:
+        screenshot("missing-hk-settings-shortcut")
+        raise AssertionError("HK settings shortcut missing in live IME")
     for letter in "keywi":
         press(letter)
     assert any(n.get("class") == "android.widget.EditText" and "keywi" in n.get("text", "").lower() for n in nodes()), "HK taps did not reach the editor"
@@ -115,4 +124,6 @@ try:
         "Captured basic, symbol, advanced layers and exercised the settings shortcut.\n"
     )
 finally:
+    (OUT / "input-method-state.txt").write_text(shell("dumpsys", "input_method"))
+    (OUT / "hardware-keyboard-ime.txt").write_text(shell("settings", "get", "secure", "show_ime_with_hard_keyboard"))
     (OUT / "logcat.txt").write_text(shell("logcat", "-d", "-t", "1000"))

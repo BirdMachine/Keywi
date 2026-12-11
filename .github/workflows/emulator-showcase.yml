@@ -8,6 +8,12 @@ on:
       - scripts/capture-keywi-showcase.py
       - .github/workflows/emulator-showcase.yml
       - .github/actions/setup-android-emulator/**
+  pull_request:
+    branches: [Dev, main]
+    paths:
+      - scripts/capture-keywi-showcase.py
+      - .github/workflows/emulator-showcase.yml
+      - .github/actions/setup-android-emulator/**
   workflow_dispatch:
 
 permissions:
