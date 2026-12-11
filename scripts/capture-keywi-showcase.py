@@ -50,6 +50,33 @@ def press(label):
         raise RuntimeError(f"Missing Keywi control: {label}")
     tap(node)
 
+def toolbar_node(title):
+    return next((n for n in nodes()
+                 if n.get("content-desc", "").startswith(title + ", page ")), None)
+
+def wait_for_toolbar(title):
+    for attempt in range(5):
+        node = toolbar_node(title)
+        if node is not None:
+            return node
+        time.sleep(1)
+    screenshot("missing-toolbar-page")
+    raise RuntimeError(f"Missing toolbar page: {title}")
+
+def next_tool(current_title, next_title):
+    node = wait_for_toolbar(current_title)
+    x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", node.attrib["bounds"]))
+    x = (x1 + x2) // 2
+    shell("input", "swipe", str(x), str(y1 + 4), str(x), str(y2 - 4), "350")
+    wait_for_toolbar(next_title)
+
+def reset_tools(current_title):
+    node = wait_for_toolbar(current_title)
+    x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", node.attrib["bounds"]))
+    x, y = (x1 + x2) // 2, (y1 + y2) // 2
+    adb("shell", f"input tap {x} {y}; sleep 0.08; input tap {x} {y}")
+    wait_for_toolbar("Character input")
+
 def screenshot(name):
     if name.startswith("missing-"):
         (OUT / "crash-log.txt").write_text(shell("logcat", "-d", "-b", "crash"))
@@ -122,11 +149,11 @@ try:
         press(letter)
     assert any(n.get("class") == "android.widget.EditText" and "keywi" in n.get("text", "").lower() for n in nodes()), "HK taps did not reach the editor"
     screenshot("hk-basic-live")
-    press("𝕱")
+    next_tool("Character input", "Formatting")
     screenshot("fancy-text-live")
-    press("(｡•̀ᴗ-)✧")
+    next_tool("Formatting", "Kaomoji")
     screenshot("kaomoji-live")
-    press("✕")
+    reset_tools("Kaomoji")
     press("?123")
     screenshot("hk-symbols-live")
     press("⌘")
