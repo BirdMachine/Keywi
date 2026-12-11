@@ -129,7 +129,14 @@ for attempt in range(12):
                   and n.get("package") == PKG and field_is_visible(n)), None)
     if field is not None:
         screenshot("test-field-ready")
+        # Cold-boot provisioning can restore the system IME after initial setup.
+        # Select immediately before focus, then verify the binding independently.
+        shell("ime", "set", ime)
+        shell("settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
         tap(field)
+        (OUT / "selected-ime-after-focus.txt").write_text(
+            shell("settings", "get", "secure", "default_input_method")
+        )
         break
     # The test field lives at the bottom of Settings.
     shell("input", "swipe", "500", "1900", "500", "650", "400")
