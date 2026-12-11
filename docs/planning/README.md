@@ -1,5 +1,7 @@
 # Keywi workbench 🥝
 
+**Nest cleaning · 2026-12-11:** [Current integration and branch report](2026-12-11-nest-cleaning.md) · [Full SHA inventory](2026-12-11-branches.tsv). This dated section below describes the November queue; use the December report for this housekeeping pass. Dev/main are protected from deletion and force pushes, with auto-delete enabled for other branches. #71 is promoted; #65 is merged into Dev; #72 merged consolidated theme work after combined CI passed. #70 has not begun; device-specific overrides are approved.
+
 One place to choose the next task. This is the current coordination plan; issues and PRs keep their detailed acceptance criteria and evidence. [Eventuals](ideas.md) holds feature plans and ideas separately from this queue. [Birdie's design choices](decisions.md) remain open until she chooses.
 
 Reviewed **2026-11-16** against `main` and `Dev` at [`02e47ab8`](https://github.com/BirdMachine/Keywi/tree/02e47ab8fe300337c460b4f6300446d0477bb2ab). Both branches match. This document proposes an integration order; it does not authorize merging pending UI work or publishing a release.
