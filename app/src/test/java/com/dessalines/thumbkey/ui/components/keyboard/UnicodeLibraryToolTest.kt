@@ -13,6 +13,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import com.dessalines.thumbkey.unicode.UnicodeLibraryRepository
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -35,6 +38,10 @@ class UnicodeLibraryToolTest {
     }
 
     @Test fun invisibleCharacterRequiresConfirmationAndInsertionBypassesSearchCapture() {
+        // Load the real asset before composing: this test exercises the UI/input boundary,
+        // while catalog parsing/search has its own regression coverage.
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        runBlocking { UnicodeLibraryRepository.load(context) }
         PaletteSearchCapture.release(clear = true)
         var inserted: String? = null
         var capturedDuringInsertion = true
@@ -60,6 +67,7 @@ class UnicodeLibraryToolTest {
             assertTrue(PaletteSearchCapture.active)
             PaletteSearchCapture.consumeCommitText("U+200D")
         }
+        compose.mainClock.advanceTimeBy(200)
         compose.waitUntil(timeoutMillis = 15000) {
             compose.onAllNodesWithContentDescription("ZERO WIDTH JOINER, U+200D").fetchSemanticsNodes().isNotEmpty()
         }
