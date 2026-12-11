@@ -287,7 +287,11 @@ fun UnicodeLibraryTool(
                     if (support[entry.codePoint] == false) Text(stringResource(R.string.unicode_library_missing))
                 }
             },
-            confirmButton = { TextButton(onClick = { insert(entry); detail = null }) { Text(stringResource(R.string.unicode_library_insert)) } },
+            confirmButton = {
+                TextButton(onClick = { insert(entry); detail = null }) {
+                    Text(stringResource(R.string.unicode_library_insert))
+                }
+            },
             dismissButton = { TextButton(onClick = { detail = null }) { Text(stringResource(R.string.unicode_library_close)) } },
         )
     }
@@ -315,7 +319,12 @@ private fun UnicodeCharacterCell(entry: UnicodeEntry, supported: Boolean?, onCli
                     else -> entry.text
                 },
                 fontFamily = FontFamily.SansSerif,
-                style = if (entry.isIntentionallyInvisible()) MaterialTheme.typography.labelSmall else MaterialTheme.typography.headlineSmall,
+                style =
+                    if (entry.isIntentionallyInvisible()) {
+                        MaterialTheme.typography.labelSmall
+                    } else {
+                        MaterialTheme.typography.headlineSmall
+                    },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -360,8 +369,12 @@ private fun UnicodeGlyphHelp(entries: List<UnicodeEntry>, support: Map<Int, Bool
                     Text(stringResource(R.string.unicode_library_missing_item, entry.codePointLabel, entry.displayName))
                 }
                 item {
-                    TextButton(onClick = { openFonts("https://fonts.google.com/noto/") }) { Text(stringResource(R.string.unicode_library_noto)) }
-                    TextButton(onClick = { openFonts("https://notofonts.github.io/") }) { Text(stringResource(R.string.unicode_library_font_downloads)) }
+                    TextButton(onClick = { openFonts("https://fonts.google.com/noto/") }) {
+                        Text(stringResource(R.string.unicode_library_noto))
+                    }
+                    TextButton(onClick = { openFonts("https://notofonts.github.io/") }) {
+                        Text(stringResource(R.string.unicode_library_font_downloads))
+                    }
                 }
             }
         },
