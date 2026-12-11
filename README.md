@@ -14,6 +14,9 @@ An Android keyboard for swipe typing, custom key actions, and an unreasonable am
 
 [Settings guide & handbook](docs/guide/README.md) · [Troubleshooting](docs/guide/troubleshooting.md) · [Release history](https://github.com/BirdMachine/Keywi/releases)
 
+For portable backups, optional Google Drive sync and device-specific overrides, see [Backup & Sync](docs/guide/backup-sync.md).
+
+
 </div>
 
 ## Make yourself at home ✨

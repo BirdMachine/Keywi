@@ -81,7 +81,8 @@ class ComposeKeyboardView(
     @Composable
     override fun Content() {
         val settingsState = settingsRepo.appSettings.observeAsState()
-        val settings by settingsState
+        val sharedSettings by settingsState
+        val settings = com.dessalines.thumbkey.backup.effectiveDeviceSettings(sharedSettings)
         val ctx = context as IMEService
 
         ThumbkeyTheme(settings = settings) {

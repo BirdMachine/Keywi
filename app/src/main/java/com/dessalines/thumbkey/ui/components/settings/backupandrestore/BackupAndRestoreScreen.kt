@@ -30,8 +30,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.dessalines.thumbkey.R
+import com.dessalines.thumbkey.backup.withValidatedLegacyBackup
 import com.dessalines.thumbkey.db.AppDB
 import com.dessalines.thumbkey.db.AppSettings
 import com.dessalines.thumbkey.db.AppSettingsViewModel
@@ -144,7 +146,9 @@ fun BackupAndRestoreScreen(
             it?.also { uri ->
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     scope.launch {
-                        withContext(Dispatchers.IO) { dbHelper.import(ctx, uri, true) }
+                        withContext(Dispatchers.IO) {
+                            withValidatedLegacyBackup(ctx, uri) { validated -> dbHelper.import(ctx, validated, true).getOrThrow() }
+                        }
                             .onFailure {
                                 Toast
                                     .makeText(
@@ -214,6 +218,8 @@ fun BackupAndRestoreScreen(
                         .padding(padding),
             ) {
                 ProvidePreferenceTheme {
+                    BackupSyncSettings(appSettingsViewModel)
+                    Text(stringResource(R.string.legacy_database_backups), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
                     Preference(
                         title = { Text(stringResource(R.string.backup_database)) },
                         icon = {

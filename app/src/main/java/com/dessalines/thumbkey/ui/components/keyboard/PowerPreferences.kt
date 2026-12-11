@@ -1,6 +1,9 @@
 package com.dessalines.thumbkey.ui.components.keyboard
 
 import android.content.Context
+import com.dessalines.thumbkey.backup.DEVICE_STORE
+import com.dessalines.thumbkey.backup.DeviceProfile
+import com.dessalines.thumbkey.backup.DeviceSetting
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -23,12 +26,17 @@ object KeywiPowerPreferences {
     var currentMode by mutableStateOf(KeywiPowerMode.CONSERVED)
         private set
     val advancedThemingEnabled get() = currentMode != KeywiPowerMode.DESPERATE
-    fun load(context: Context): KeywiPowerMode {
+    internal fun shared(context: Context): KeywiPowerMode {
         val stored =
             context
                 .getSharedPreferences(POWER_PREFS, Context.MODE_PRIVATE)
                 .getString(POWER_MODE, KeywiPowerMode.CONSERVED.name)
-        currentMode = runCatching { KeywiPowerMode.valueOf(stored!!) }.getOrDefault(KeywiPowerMode.CONSERVED)
+        return runCatching { KeywiPowerMode.valueOf(stored!!) }.getOrDefault(KeywiPowerMode.CONSERVED)
+    }
+
+    fun load(context: Context): KeywiPowerMode {
+        val override = DeviceProfile(context).override(DeviceSetting.POWER)
+        currentMode = override?.let { KeywiPowerMode.entries[it] } ?: shared(context)
         return currentMode
     }
 
@@ -36,13 +44,13 @@ object KeywiPowerPreferences {
         context: Context,
         mode: KeywiPowerMode,
     ) {
-        currentMode = mode
-        if (mode == KeywiPowerMode.RESTRICTED || mode == KeywiPowerMode.DESPERATE) ActionGifRuntime.clear()
         context
             .getSharedPreferences(POWER_PREFS, Context.MODE_PRIVATE)
             .edit()
             .putString(POWER_MODE, mode.name)
             .apply()
+        val effective = load(context)
+        if (effective == KeywiPowerMode.RESTRICTED || effective == KeywiPowerMode.DESPERATE) ActionGifRuntime.clear()
     }
 
     fun animationsEnabled(context: Context): Boolean = load(context) in setOf(KeywiPowerMode.UNBRIDLED, KeywiPowerMode.CONSERVED)
@@ -67,8 +75,13 @@ fun rememberKeywiPowerMode(): KeywiPowerMode {
         val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
             mode = KeywiPowerPreferences.load(context)
         }
+        val device = context.getSharedPreferences(DEVICE_STORE, Context.MODE_PRIVATE)
         prefs.registerOnSharedPreferenceChangeListener(listener)
-        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+        device.registerOnSharedPreferenceChangeListener(listener)
+        onDispose {
+            prefs.unregisterOnSharedPreferenceChangeListener(listener)
+            device.unregisterOnSharedPreferenceChangeListener(listener)
+        }
     }
     return mode
 }

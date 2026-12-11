@@ -41,7 +41,7 @@ object ScaleToneEngine {
                 ) {
                     val id = ids[note]
                     if (id != null && id in ready) {
-                        val volume = (live.volume * live.toneVolume).coerceIn(0f, 1f)
+                        val volume = (effectiveKeySoundVolume(app, live.volume) * live.toneVolume).coerceIn(0f, 1f)
                         if (!live.overlap) { streams.forEach { pool?.stop(it) }; streams.clear() }
                         while (streams.size >= 8) pool?.stop(streams.removeFirst())
                         pool?.play(id, volume, volume, 1, 0, 1f)?.takeIf { it != 0 }?.let { streams.addLast(it) }

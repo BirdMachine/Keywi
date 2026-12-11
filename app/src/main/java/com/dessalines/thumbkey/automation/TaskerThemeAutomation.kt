@@ -321,6 +321,8 @@ object TaskerThemeAutomation {
             }
         }
 
+    internal fun permanentAppearanceForBackup(context: Context): ThemeDocument? = restoredCandidate(context)
+
     private fun restoredCandidate(context: Context): ThemeDocument? {
         val raw = prefs(context).getString(BASE, null) ?: return null
         // Selecting another saved theme supersedes the override instead of being overwritten.

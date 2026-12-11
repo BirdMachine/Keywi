@@ -41,7 +41,7 @@ Open the Keywi app whenever you need settings. HK-Like also has a **⚙** shortc
 | Debug & diagnostics | Read, export or clear local diagnostic reports | [Power, backup & diagnostics](power-backup-diagnostics.md) |
 | Character layouts | Choose the available character layouts | [Cuts & layouts](cuts-and-layouts.md) |
 | Clipboard history | Enable history, cleanup, size limits and private clipboard | [Typing & clipboard](typing-and-clipboard.md) |
-| Backup and restore | Export or replace the settings database; reset database settings | [Power, backup & diagnostics](power-backup-diagnostics.md) |
+| Backup & Sync | Save or restore a configuration, connect Drive and set device overrides | [Backup & Sync](backup-sync.md) |
 | Thumb-Key user guide (upstream) | Read the original project's guide | Useful background; Keywi-specific changes are covered here |
 | About | Find build information, Keywi links and clearly marked upstream support links | [Troubleshooting](troubleshooting.md) |
 

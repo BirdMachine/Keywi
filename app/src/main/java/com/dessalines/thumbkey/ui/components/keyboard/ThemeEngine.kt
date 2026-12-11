@@ -1,6 +1,7 @@
 package com.dessalines.thumbkey.ui.components.keyboard
 
 import android.content.Context
+import com.dessalines.thumbkey.backup.SyncScheduling
 import android.graphics.Typeface
 import androidx.compose.ui.graphics.Color
 import org.json.JSONArray
@@ -269,6 +270,7 @@ object ThemeEngine {
         // Also remove a legacy migration backup so it cannot resurrect this entry.
         File(themeDir(context), "$id.json").delete()
         removed.deleteRecursively()
+        SyncScheduling.changed(context)
     }
 
     fun importIntoCustom(
@@ -357,6 +359,7 @@ object ThemeEngine {
         } finally {
             temporary.delete()
         }
+        SyncScheduling.changed(context)
         return stored
     }
 
@@ -378,9 +381,9 @@ object ThemeEngine {
     ) {
         require(missingAssets(context, theme).isEmpty()) { "A theme asset is missing; re-select it before exporting" }
         // Normalize legacy references before exporting; the archive never includes device-specific URIs.
-        val owned = store(context, theme, theme.id)
+        val owned = if (assetReferences(theme).all { it.startsWith("assets/") }) theme else store(context, theme, theme.id)
         ZipOutputStream(output).use { zip ->
-            zip.putNextEntry(ZipEntry("theme.json"))
+            zip.putNextEntry(ZipEntry("theme.json").apply { time = 0 })
             zip.write(encode(owned).toByteArray(Charsets.UTF_8))
             zip.closeEntry()
             var total = 0L
@@ -388,7 +391,7 @@ object ThemeEngine {
                 val file = ThemeAssetStore.assetFile(ThemeAssetStore.directory(context, owned.id), reference)
                 total += file.length()
                 require(total <= ThemeAssetStore.MAX_PACKAGE_BYTES) { "Theme package exceeds 128 MB" }
-                zip.putNextEntry(ZipEntry(reference))
+                zip.putNextEntry(ZipEntry(reference).apply { time = 0 })
                 file.inputStream().use { it.copyTo(zip) }
                 zip.closeEntry()
             }
@@ -407,14 +410,23 @@ object ThemeEngine {
         input: InputStream,
     ): Result<ThemeDocument> = importPackageInternal(context, input, intoLibrary = true)
 
+    internal fun restoreBackupTheme(
+        context: Context,
+        input: InputStream,
+        id: String,
+        validateOnly: Boolean,
+    ): ThemeDocument = importPackageInternal(context, input, intoLibrary = true, backupId = id, validateOnly = validateOnly).getOrThrow()
+
     private fun importPackageInternal(
         context: Context,
         input: InputStream,
         intoLibrary: Boolean,
+        backupId: String? = null,
+        validateOnly: Boolean = false,
     ): Result<ThemeDocument> =
         runCatching {
             val staging = File(context.filesDir, "themes/.import-${UUID.randomUUID()}").apply { check(mkdirs()) }
-            val destinationId = if (intoLibrary) UUID.randomUUID().toString() else CUSTOM_THEME_ID
+            val destinationId = backupId ?: if (intoLibrary) UUID.randomUUID().toString() else CUSTOM_THEME_ID
             try {
                 var total = 0L
                 val seen = mutableSetOf<String>()
@@ -457,11 +469,15 @@ object ThemeEngine {
                     imported,
                 ).forEach { require(ThemeAssetStore.assetFile(staging, it).isFile) { "Theme package is missing an asset" } }
                 imported.font?.let { Typeface.createFromFile(ThemeAssetStore.assetFile(staging, it.asset)) }
+                if (backupId != null) {
+                    require(imported.id == backupId && builtInThemes().none { it.id == backupId }) { "Theme ID does not match the backup" }
+                }
+                if (validateOnly) return@runCatching imported
                 store(context, imported, destinationId, staging).also {
                     if (!intoLibrary) apply(context, it)
                 }
             } catch (error: Exception) {
-                if (intoLibrary) ThemeAssetStore.directory(context, destinationId).deleteRecursively()
+                if (intoLibrary && backupId == null) ThemeAssetStore.directory(context, destinationId).deleteRecursively()
                 throw error
             } finally {
                 staging.deleteRecursively()
