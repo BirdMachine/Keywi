@@ -11,8 +11,8 @@ class UnicodeCatalogTest {
     companion object {
         private val catalog by lazy {
             val file = listOf(
-                File("src/main/assets/unicode/catalog.tsv.gz"),
-                File("app/src/main/assets/unicode/catalog.tsv.gz"),
+                File("src/main/assets/unicode/catalog.tsv.gzip"),
+                File("app/src/main/assets/unicode/catalog.tsv.gzip"),
             ).first { it.exists() }
             file.inputStream().use { UnicodeCatalog.readGzip(it) }
         }

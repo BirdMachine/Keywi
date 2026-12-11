@@ -95,7 +95,7 @@ def generate(source_dir, destination):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-dir", type=Path, help="Use already downloaded UCD sources; no network access")
-    parser.add_argument("--output", type=Path, default=ROOT / "app/src/main/assets/unicode/catalog.tsv.gz")
+    parser.add_argument("--output", type=Path, default=ROOT / "app/src/main/assets/unicode/catalog.tsv.gzip")
     parser.add_argument("--check", action="store_true", help="Regenerate to a temporary directory and verify checked-in asset and manifest")
     args = parser.parse_args()
     source_dir = args.source_dir or ROOT / ".unicode-source" / VERSION
@@ -106,7 +106,7 @@ def main():
             target.write_bytes(urllib.request.urlopen(f"https://www.unicode.org/Public/{VERSION}/ucd/{name}", timeout=60).read())
     if args.check:
         with tempfile.TemporaryDirectory() as temp_dir:
-            generated = Path(temp_dir) / "catalog.tsv.gz"
+            generated = Path(temp_dir) / "catalog.tsv.gzip"
             generate(source_dir, generated)
             for expected, actual in [(args.output, generated), (args.output.with_suffix(".manifest.json"), generated.with_suffix(".manifest.json"))]:
                 if expected.read_bytes() != actual.read_bytes():

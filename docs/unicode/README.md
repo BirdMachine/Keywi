@@ -70,3 +70,5 @@ registered trademark of Unicode, Inc. Official release and data documentation:
 - https://www.unicode.org/Public/18.0.0/ucd/ReadMe.txt
 - https://www.unicode.org/versions/Unicode18.0.0/
 - https://www.unicode.org/reports/tr44/
+
+The catalog uses a `.gzip` filename while retaining gzip bytes. The `.gz` asset suffix can be handled specially by Android packaging/resource tooling; keep the filename stable so AssetManager and the explicit GZIPInputStream agree. The real-catalog Compose regression loads through AssetManager before exercising search and insertion.

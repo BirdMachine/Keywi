@@ -133,7 +133,7 @@ class UnicodeCatalog(val version: String, val entries: List<UnicodeEntry>) {
 }
 
 object UnicodeLibraryRepository {
-    const val ASSET_PATH = "unicode/catalog.tsv.gz"
+    const val ASSET_PATH = "unicode/catalog.tsv.gzip"
     private val mutex = Mutex()
     @Volatile private var cached = SoftReference<UnicodeCatalog>(null)
 
