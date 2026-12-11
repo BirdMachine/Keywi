@@ -324,15 +324,21 @@ internal class LocalConfiguration(
         incoming: Configuration,
         previous: Configuration,
     ) {
-        if (incoming == previous) return
-        validate(incoming)
-        if (SyncCategory.THEMES in incoming.covered && TaskerThemeAutomation.temporaryActive(context)) {
+        val changed =
+            incoming.covered.filterTo(mutableSetOf()) {
+                val category = setOf(it)
+                incoming.select(category) != previous.select(category)
+            }
+        if (changed.isEmpty()) return
+        val replacement = incoming.select(changed)
+        validate(replacement)
+        if (SyncCategory.THEMES in changed && TaskerThemeAutomation.permanentAppearanceForBackup(context) != null) {
             throw InvalidSync("Clear the temporary Tasker appearance before restoring themes.")
         }
         val snapshot = File(history, "${System.currentTimeMillis()}-${UUID.randomUUID()}.keywi.zip")
         val out = journal.startWrite()
         try {
-            archive(KeepOpen(out), previous)
+            archive(KeepOpen(out), previous.select(changed))
             journal.finishWrite(out)
         } catch (error: Exception) {
             journal.failWrite(out)
@@ -348,7 +354,7 @@ internal class LocalConfiguration(
                 backup.failWrite(output)
                 throw error
             }
-            write(incoming)
+            write(replacement)
             journal.delete()
         } catch (error: Exception) {
             runCatching { recover() }.exceptionOrNull()?.let(error::addSuppressed)

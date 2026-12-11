@@ -124,7 +124,7 @@ internal fun BackupSyncSettings(viewModel: AppSettingsViewModel) {
         }
     }
 
-    val auth = remember(context) { DriveAuthorization(context) }
+    val auth by remember(context) { lazy { DriveAuthorization(context) } }
     val googleResolution =
         rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
             if (result.resultCode == Activity.RESULT_OK && result.data != null) {

@@ -321,9 +321,7 @@ object TaskerThemeAutomation {
             }
         }
 
-    internal fun permanentAppearanceForBackup(context: Context): ThemeDocument? =
-        if (temporaryActive(context)) restoredCandidate(context)
-            ?: error("Clear the temporary Tasker appearance before backing up themes.") else null
+    internal fun permanentAppearanceForBackup(context: Context): ThemeDocument? = restoredCandidate(context)
 
     private fun restoredCandidate(context: Context): ThemeDocument? {
         val raw = prefs(context).getString(BASE, null) ?: return null
