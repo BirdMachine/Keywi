@@ -26,7 +26,8 @@ def nodes():
             time.sleep(2)
     with (OUT / "ui-dump-failure.png").open("wb") as file:
         adb("exec-out", "screencap", "-p", stdout=file)
-    (OUT / "logcat.txt").write_text(shell("logcat", "-d", "-t", "1000"))
+    (OUT / "crash-log.txt").write_text(shell("logcat", "-d", "-b", "crash"))
+    (OUT / "logcat.txt").write_text(shell("logcat", "-d"))
     (OUT / "input-method-state.txt").write_text(shell("dumpsys", "input_method"))
     raise RuntimeError("Could not dump Android UI hierarchy; see screenshot and logs")
 
@@ -50,6 +51,7 @@ def screenshot(name):
     (OUT / f"{name}.xml").write_text(shell("cat", "/sdcard/keywi-window.xml"))
 
 adb("wait-for-device")
+shell("logcat", "-c")
 shell("wm", "size", "1080x2400")
 shell("wm", "density", "420")
 adb("install", "-r", "app/build/outputs/apk/debug/app-debug.apk")
@@ -64,7 +66,8 @@ for attempt in range(15):
     time.sleep(2)
 if not ime:
     (OUT / "package.txt").write_text(shell("dumpsys", "package", PKG))
-    (OUT / "logcat.txt").write_text(shell("logcat", "-d", "-t", "1000"))
+    (OUT / "crash-log.txt").write_text(shell("logcat", "-d", "-b", "crash"))
+    (OUT / "logcat.txt").write_text(shell("logcat", "-d"))
     screenshot("ime-not-registered")
     raise RuntimeError("Installed Keywi IME not registered; see diagnostics")
 shell("am", "force-stop", PKG)
@@ -75,6 +78,7 @@ shell("ime", "enable", ime)
 shell("ime", "set", ime)
 # CI emulators report a hardware keyboard; request the actual soft IME as well.
 shell("settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
+(OUT / "selected-ime-before-focus.txt").write_text(shell("settings", "get", "secure", "default_input_method"))
 shell("am", "start", "-n", f"{PKG}/com.dessalines.thumbkey.MainActivity", "--es", "startRoute", "settings")
 time.sleep(8)
 with (OUT / "settings-open.png").open("wb") as file:
@@ -82,7 +86,9 @@ with (OUT / "settings-open.png").open("wb") as file:
 
 for attempt in range(12):
     current = nodes()
-    field = next((n for n in current if n.get("class") == "android.widget.EditText"), None)
+    field = next((n for n in current
+                  if n.get("class") == "android.widget.EditText"
+                  and n.get("package") == PKG), None)
     if field is not None:
         tap(field)
         break
@@ -126,4 +132,5 @@ try:
 finally:
     (OUT / "input-method-state.txt").write_text(shell("dumpsys", "input_method"))
     (OUT / "hardware-keyboard-ime.txt").write_text(shell("settings", "get", "secure", "show_ime_with_hard_keyboard"))
-    (OUT / "logcat.txt").write_text(shell("logcat", "-d", "-t", "1000"))
+    (OUT / "crash-log.txt").write_text(shell("logcat", "-d", "-b", "crash"))
+    (OUT / "logcat.txt").write_text(shell("logcat", "-d"))
