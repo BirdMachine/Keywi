@@ -26,16 +26,27 @@ private const val UPLOAD = "https://www.googleapis.com/upload/drive/v3"
 private const val REVISION_PREFIX = "keywi-revision-"
 private const val BLOB_PREFIX = "keywi-blob-"
 
-internal data class DriveAccount(val email: String, val permissionId: String)
+internal data class DriveAccount(
+    val email: String,
+    val permissionId: String,
+)
 
-internal class DriveAuthorization(context: Context) {
+internal class DriveAuthorization(
+    context: Context,
+) {
     private val client = Identity.getAuthorizationClient(context)
+
     suspend fun request(email: String? = null): AuthorizationResult =
-        client.authorize(
-            AuthorizationRequest.builder().setRequestedScopes(listOf(Scope(SCOPE))).setOptOutIncludingGrantedScopes(true).apply {
-                if (email != null) setAccount(Account(email, "com.google"))
-            }.build(),
-        ).awaitResult()
+        client
+            .authorize(
+                AuthorizationRequest
+                    .builder()
+                    .setRequestedScopes(listOf(Scope(SCOPE)))
+                    .setOptOutIncludingGrantedScopes(true)
+                    .apply {
+                        if (email != null) setAccount(Account(email, "com.google"))
+                    }.build(),
+            ).awaitResult()
 
     fun resolve(intent: Intent): AuthorizationResult = client.getAuthorizationResultFromIntent(intent)
 
@@ -50,22 +61,30 @@ internal class DriveAuthorization(context: Context) {
     }
 }
 
-private suspend fun <T> Task<T>.awaitResult(): T = suspendCancellableCoroutine { continuation ->
-    addOnCompleteListener { task ->
-        when {
-            task.isCanceled -> continuation.cancel()
-            task.isSuccessful -> continuation.resume(task.result)
-            else -> continuation.resumeWithException(task.exception ?: IOException("Google authorization failed"))
+private suspend fun <T> Task<T>.awaitResult(): T =
+    suspendCancellableCoroutine { continuation ->
+        addOnCompleteListener { task ->
+            when {
+                task.isCanceled -> continuation.cancel()
+                task.isSuccessful -> continuation.resume(task.result)
+                else -> continuation.resumeWithException(task.exception ?: IOException("Google authorization failed"))
+            }
         }
     }
-}
 
 /**
  * Drive filenames are not unique. All revisions and blobs use immutable, hashed names;
  * duplicate creates are harmless, and concurrent publications are visible as separate heads.
  */
-internal class DriveProvider(private val token: String) : SyncProvider {
-    private data class Entry(val id: String, val name: String, val description: String)
+internal class DriveProvider(
+    private val token: String,
+) : SyncProvider {
+    private data class Entry(
+        val id: String,
+        val name: String,
+        val description: String,
+    )
+
     private val known = mutableMapOf<String, List<Entry>>()
 
     fun account(): DriveAccount {
@@ -92,29 +111,39 @@ internal class DriveProvider(private val token: String) : SyncProvider {
 
     override fun hasBlob(digest: String): Boolean = find("$BLOB_PREFIX$digest").isNotEmpty()
 
-    override fun readBlob(digest: String, limit: Int): ByteArray? {
+    override fun readBlob(
+        digest: String,
+        limit: Int,
+    ): ByteArray? {
         require(isDigest(digest))
         val entries = find("$BLOB_PREFIX$digest")
         for (entry in entries) {
-            val data = try {
-                response("$DRIVE/files/${encode(entry.id)}?alt=media", limit = limit)
-            } catch (error: MissingDriveFile) {
-                continue
-            }
+            val data =
+                try {
+                    response("$DRIVE/files/${encode(entry.id)}?alt=media", limit = limit)
+                } catch (error: MissingDriveFile) {
+                    continue
+                }
             if (sha256(data) == digest) return data
         }
         if (entries.isNotEmpty()) throw InvalidSync("A Drive file failed its integrity check")
         return null
     }
 
-    override fun writeBlob(digest: String, data: ByteArray) {
+    override fun writeBlob(
+        digest: String,
+        data: ByteArray,
+    ) {
         require(isDigest(digest) && sha256(data) == digest)
         val name = "$BLOB_PREFIX$digest"
         if (find(name).isNotEmpty()) return
         val boundary = "keywi-${UUID.randomUUID()}"
         val meta = metadata(name).toString()
-        val header = ("--$boundary\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n$meta\r\n" +
-            "--$boundary\r\nContent-Type: application/octet-stream\r\n\r\n").encodeToByteArray()
+        val header =
+            (
+                "--$boundary\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n$meta\r\n" +
+                    "--$boundary\r\nContent-Type: application/octet-stream\r\n\r\n"
+            ).encodeToByteArray()
         val trailer = "\r\n--$boundary--\r\n".encodeToByteArray()
         response(
             "$UPLOAD/files?uploadType=multipart&fields=id",
@@ -143,8 +172,9 @@ internal class DriveProvider(private val token: String) : SyncProvider {
         do {
             val query = encode(filter)
             val fields = encode("nextPageToken,files(id,name,description)")
-            val url = "$DRIVE/files?spaces=appDataFolder&pageSize=100&fields=$fields&q=$query" +
-                if (next.isBlank()) "" else "&pageToken=${encode(next)}"
+            val url =
+                "$DRIVE/files?spaces=appDataFolder&pageSize=100&fields=$fields&q=$query" +
+                    if (next.isBlank()) "" else "&pageToken=${encode(next)}"
             val result = JSONObject(response(url).decodeToString())
             val items = result.optJSONArray("files")
             if (items != null) {
@@ -179,20 +209,44 @@ internal class DriveProvider(private val token: String) : SyncProvider {
                 connection.outputStream.use { output -> parts.forEach(output::write) }
             }
             return when (val status = connection.responseCode) {
-                in 200..299 -> connection.inputStream.use { it.readBounded(limit) }
-                401 -> throw AuthorizationRequired()
+                in 200..299 -> {
+                    connection.inputStream.use { it.readBounded(limit) }
+                }
+
+                401 -> {
+                    throw AuthorizationRequired()
+                }
+
                 403 -> {
-                    val details = connection.errorStream?.use { it.readBounded(64 * 1024) }?.decodeToString().orEmpty()
+                    val details =
+                        connection.errorStream
+                            ?.use { it.readBounded(64 * 1024) }
+                            ?.decodeToString()
+                            .orEmpty()
                     when {
-                        "rateLimitExceeded" in details || "userRateLimitExceeded" in details -> throw RetrySync("Drive is rate limiting requests")
+                        "rateLimitExceeded" in details || "userRateLimitExceeded" in details -> throw RetrySync(
+                            "Drive is rate limiting requests",
+                        )
+
                         "storageQuotaExceeded" in details -> throw InvalidSync("Google Drive storage is full")
+
                         "insufficientPermissions" in details -> throw AuthorizationRequired()
+
                         else -> throw InvalidSync("Drive denied access. Check the OAuth app registration and permitted accounts.")
                     }
                 }
-                404 -> throw MissingDriveFile()
-                429, in 500..599 -> throw RetrySync("Drive is temporarily unavailable")
-                else -> throw InvalidSync("Drive rejected the request (HTTP $status)")
+
+                404 -> {
+                    throw MissingDriveFile()
+                }
+
+                429, in 500..599 -> {
+                    throw RetrySync("Drive is temporarily unavailable")
+                }
+
+                else -> {
+                    throw InvalidSync("Drive rejected the request (HTTP $status)")
+                }
             }
         } finally {
             connection.disconnect()
@@ -201,4 +255,5 @@ internal class DriveProvider(private val token: String) : SyncProvider {
 }
 
 private class MissingDriveFile : IOException()
+
 private fun encode(value: String): String = URLEncoder.encode(value, "UTF-8")

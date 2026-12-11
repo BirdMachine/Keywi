@@ -22,9 +22,10 @@ import java.io.ByteArrayOutputStream
 @Config(sdk = [34], application = Application::class)
 class LocalConfigurationTest {
     private val context: Context get() = RuntimeEnvironment.getApplication()
-    private val settings get() = AppDB.getDatabase(context).also {
-        it.openHelper.writableDatabase.execSQL("INSERT OR IGNORE INTO AppSettings(id) VALUES (1)")
-    }
+    private val settings get() =
+        AppDB.getDatabase(context).also {
+            it.openHelper.writableDatabase.execSQL("INSERT OR IGNORE INTO AppSettings(id) VALUES (1)")
+        }
     private val height = "GENERAL/room/key_height_v18"
 
     @Test
@@ -63,19 +64,20 @@ class LocalConfigurationTest {
     }
 
     @Test
-    fun promotingAnOverrideUpdatesSharedGeometryAndResetsOnlyThatOverride() = runBlocking {
-        settings
-        val coordinator = SyncCoordinator.get(context)
-        coordinator.device.set(DeviceSetting.HEIGHT, 85)
-        coordinator.device.set(DeviceSetting.WIDTH, 55)
-        coordinator.promote(DeviceSetting.HEIGHT, 85)
-        assertEquals(85, settings.appSettingsDao().getSettingsSync()?.keyHeight)
-        assertEquals(1, settings.appSettingsDao().getSettingsSync()?.nonSquareKeys)
-        assertNull(coordinator.device.overrides().values[DeviceSetting.HEIGHT])
-        assertEquals(55, coordinator.device.overrides().values[DeviceSetting.WIDTH])
-        coordinator.device.set(DeviceSetting.WIDTH, null)
-        assertNull(coordinator.device.overrides().values[DeviceSetting.WIDTH])
-    }
+    fun promotingAnOverrideUpdatesSharedGeometryAndResetsOnlyThatOverride() =
+        runBlocking {
+            settings
+            val coordinator = SyncCoordinator.get(context)
+            coordinator.device.set(DeviceSetting.HEIGHT, 85)
+            coordinator.device.set(DeviceSetting.WIDTH, 55)
+            coordinator.promote(DeviceSetting.HEIGHT, 85)
+            assertEquals(85, settings.appSettingsDao().getSettingsSync()?.keyHeight)
+            assertEquals(1, settings.appSettingsDao().getSettingsSync()?.nonSquareKeys)
+            assertNull(coordinator.device.overrides().values[DeviceSetting.HEIGHT])
+            assertEquals(55, coordinator.device.overrides().values[DeviceSetting.WIDTH])
+            coordinator.device.set(DeviceSetting.WIDTH, null)
+            assertNull(coordinator.device.overrides().values[DeviceSetting.WIDTH])
+        }
 
     @Test
     fun powerOverrideDoesNotChangeTheSharedSetting() {
@@ -91,15 +93,30 @@ class LocalConfigurationTest {
     @Test
     fun ordinaryToolBackupsExcludeSnippetsAndKaomojiRecents() {
         settings
-        context.getSharedPreferences("keywi_tool_pages", Context.MODE_PRIVATE).edit().putString("config",
-            """{"version":1,"pages":["INPUT"],"snippets":[{"id":"one","entries":[{"text":"private-sample"}]}]}""").commit()
-        context.getSharedPreferences("keywi_kaomoji_preferences", Context.MODE_PRIVATE).edit()
-            .putString("recents", """["typed-sample"]""").putStringSet("favorites", setOf("^_^")).commit()
+        context
+            .getSharedPreferences("keywi_tool_pages", Context.MODE_PRIVATE)
+            .edit()
+            .putString(
+                "config",
+                """{"version":1,"pages":["INPUT"],"snippets":[{"id":"one","entries":[{"text":"private-sample"}]}]}""",
+            ).commit()
+        context
+            .getSharedPreferences("keywi_kaomoji_preferences", Context.MODE_PRIVATE)
+            .edit()
+            .putString("recents", """["typed-sample"]""")
+            .putStringSet("favorites", setOf("^_^"))
+            .commit()
         val local = LocalConfiguration(context)
         val normal = local.capture(setOf(SyncCategory.TOOLS, SyncCategory.KAOMOJI)).encode().decodeToString()
         assertFalse(normal.contains("private-sample"))
         assertFalse(normal.contains("typed-sample"))
         assertTrue(normal.contains("^_^"))
-        assertTrue(local.capture(setOf(SyncCategory.PRIVATE)).encode().decodeToString().contains("private-sample"))
+        assertTrue(
+            local
+                .capture(setOf(SyncCategory.PRIVATE))
+                .encode()
+                .decodeToString()
+                .contains("private-sample"),
+        )
     }
 }

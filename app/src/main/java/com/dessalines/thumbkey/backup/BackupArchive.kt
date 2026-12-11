@@ -8,10 +8,18 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 internal object BackupArchive {
-    fun write(output: OutputStream, configuration: Configuration, readAsset: (String) -> ByteArray) {
+    fun write(
+        output: OutputStream,
+        configuration: Configuration,
+        readAsset: (String) -> ByteArray,
+    ) {
+        require(configuration.assets().size <= 256) { "Backup contains too many media files" }
         var total = 0
         ZipOutputStream(output).use { zip ->
-            fun write(name: String, data: ByteArray) {
+            fun write(
+                name: String,
+                data: ByteArray,
+            ) {
                 total += data.size
                 require(total <= PACKAGE_LIMIT) { "Backup exceeds the unpacked size limit" }
                 zip.putNextEntry(ZipEntry(name))
@@ -27,7 +35,10 @@ internal object BackupArchive {
         }
     }
 
-    fun read(input: InputStream, storeAsset: (String, ByteArray) -> Unit): Configuration {
+    fun read(
+        input: InputStream,
+        storeAsset: (String, ByteArray) -> Unit,
+    ): Configuration {
         val seen = mutableSetOf<String>()
         var remaining = PACKAGE_LIMIT
         var manifest: Configuration? = null
@@ -38,7 +49,7 @@ internal object BackupArchive {
                 val digest = entry.name.removePrefix("assets/")
                 require(
                     !entry.isDirectory && seen.size < 257 && seen.add(entry.name) &&
-                        (manifestEntry || entry.name == "assets/$digest" && isDigest(digest)),
+                        (manifestEntry || (entry.name == "assets/$digest" && isDigest(digest))),
                 ) { "Invalid backup entry" }
                 val bytes = zip.readBounded(minOf(remaining, if (manifestEntry) MANIFEST_LIMIT else ASSET_LIMIT))
                 remaining -= bytes.size

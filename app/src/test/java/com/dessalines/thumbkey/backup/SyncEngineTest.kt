@@ -26,8 +26,10 @@ class SyncEngineTest {
         assertEquals(SyncPlan.ChooseInitial, engine.plan(device, null))
         assertEquals(cloud, ready(engine.plan(device, null, InitialSync.RESTORE)).incoming)
         assertEquals(device, ready(engine.plan(device, null, InitialSync.UPLOAD)).incoming)
-        assertEquals(config(first to "Cloud theme", second to "Device theme"),
-            ready(engine.plan(device, null, InitialSync.RECONCILE)).incoming)
+        assertEquals(
+            config(first to "Cloud theme", second to "Device theme"),
+            ready(engine.plan(device, null, InitialSync.RECONCILE)).incoming,
+        )
     }
 
     @Test
@@ -56,8 +58,13 @@ class SyncEngineTest {
         assertEquals(ConfigRecord(JsonPrimitive("Local")), conflict.device)
         assertEquals(ConfigRecord(JsonPrimitive("Remote")), conflict.cloud)
         assertEquals(device, ready(engine.plan(device, start, choices = mapOf(conflict.key to Side.DEVICE))).incoming)
-        assertTrue(engine.plan(config(first to "New local change"), start,
-            choices = mapOf(conflict.key to Side.DEVICE)) is SyncPlan.Resolve)
+        assertTrue(
+            engine.plan(
+                config(first to "New local change"),
+                start,
+                choices = mapOf(conflict.key to Side.DEVICE),
+            ) is SyncPlan.Resolve,
+        )
     }
 
     @Test
@@ -74,10 +81,11 @@ class SyncEngineTest {
 
     @Test
     fun disabledCategoryNeverReplacesLocalValuesOrDeletesTheCloudCategory() {
-        val cloud = Configuration(
-            covered = setOf(SyncCategory.GENERAL, SyncCategory.THEMES),
-            records = mapOf(first to ConfigRecord(JsonPrimitive("Original")), geometry to ConfigRecord(JsonPrimitive(52))),
-        )
+        val cloud =
+            Configuration(
+                covered = setOf(SyncCategory.GENERAL, SyncCategory.THEMES),
+                records = mapOf(first to ConfigRecord(JsonPrimitive("Original")), geometry to ConfigRecord(JsonPrimitive(52))),
+            )
         publish(engine.plan(cloud, null))
         val plan = ready(engine.plan(config(first to "New theme"), cloud.select(themes)))
         assertEquals(null, plan.incoming.records[geometry])
@@ -88,10 +96,11 @@ class SyncEngineTest {
     fun disabledSensitiveCategoryDoesNotDownloadPrivatePayloads() {
         val key = "PRIVATE/tool-snippets"
         val local = config(first to "Shared theme")
-        val sensitive = Configuration(
-            covered = themes + SyncCategory.PRIVATE,
-            records = local.records + (key to ConfigRecord(JsonPrimitive("private snippet"))),
-        )
+        val sensitive =
+            Configuration(
+                covered = themes + SyncCategory.PRIVATE,
+                records = local.records + (key to ConfigRecord(JsonPrimitive("private snippet"))),
+            )
         val plan = ready(engine.plan(sensitive, null))
         val privateBlob = plan.privatePayloads.keys.single()
         publish(plan)
@@ -154,15 +163,17 @@ class SyncEngineTest {
 
     @Test
     fun rejectsTraversalDuplicateEntriesUnexpectedAssetsAndOversizedManifest() {
-        fun archive(vararg names: String): ByteArray = ByteArrayOutputStream().also { buffer ->
-            ZipOutputStream(buffer).use { zip ->
-                for (name in names) {
-                    zip.putNextEntry(ZipEntry(name))
-                    zip.write(if (name == "configuration.json") config().encode() else byteArrayOf(1))
-                    zip.closeEntry()
-                }
-            }
-        }.toByteArray()
+        fun archive(vararg names: String): ByteArray =
+            ByteArrayOutputStream()
+                .also { buffer ->
+                    ZipOutputStream(buffer).use { zip ->
+                        for (name in names) {
+                            zip.putNextEntry(ZipEntry(name))
+                            zip.write(if (name == "configuration.json") config().encode() else byteArrayOf(1))
+                            zip.closeEntry()
+                        }
+                    }
+                }.toByteArray()
         assertThrows(IllegalArgumentException::class.java) {
             BackupArchive.read(archive("../configuration.json").inputStream()) { _, _ -> error("Unsafe input accepted") }
         }
@@ -187,6 +198,7 @@ class SyncEngineTest {
         Configuration(covered = themes, records = entries.associate { (key, value) -> key to ConfigRecord(JsonPrimitive(value)) })
 
     private fun ready(plan: SyncPlan) = plan as SyncPlan.Ready
+
     private fun publish(plan: SyncPlan) = engine.publish(ready(plan)) { error("Unexpected asset") }
 
     private class MemoryProvider : SyncProvider {
@@ -202,11 +214,18 @@ class SyncEngineTest {
             return revisions.toMap()
         }
 
-        override fun readBlob(digest: String, limit: Int): ByteArray? {
+        override fun readBlob(
+            digest: String,
+            limit: Int,
+        ): ByteArray? {
             reads += digest
             return blobs[digest]
         }
-        override fun writeBlob(digest: String, data: ByteArray) {
+
+        override fun writeBlob(
+            digest: String,
+            data: ByteArray,
+        ) {
             if (blobs.putIfAbsent(digest, data.copyOf()) == null) writes[digest] = (writes[digest] ?: 0) + 1
         }
 
