@@ -31,8 +31,13 @@ def nodes():
     (OUT / "input-method-state.txt").write_text(shell("dumpsys", "input_method"))
     raise RuntimeError("Could not dump Android UI hierarchy; see screenshot and logs")
 
+def field_is_visible(node):
+    x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", node.attrib["bounds"]))
+    # Accessibility can expose a clipped field at the navigation bar. Do not tap Home.
+    return x2 > x1 and y2 - y1 >= 40 and 100 < (y1 + y2) // 2 < 2200
+
 def tap(node):
-    x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.attrib["bounds"]))
+    x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", node.attrib["bounds"]))
     shell("input", "tap", str((x1+x2)//2), str((y1+y2)//2))
     time.sleep(1)
 
@@ -46,6 +51,10 @@ def press(label):
     tap(node)
 
 def screenshot(name):
+    if name.startswith("missing-"):
+        (OUT / "crash-log.txt").write_text(shell("logcat", "-d", "-b", "crash"))
+        (OUT / "logcat.txt").write_text(shell("logcat", "-d"))
+        (OUT / "input-method-state.txt").write_text(shell("dumpsys", "input_method"))
     with (OUT / f"{name}.png").open("wb") as file:
         adb("exec-out", "screencap", "-p", stdout=file)
     (OUT / f"{name}.xml").write_text(shell("cat", "/sdcard/keywi-window.xml"))
@@ -88,8 +97,9 @@ for attempt in range(12):
     current = nodes()
     field = next((n for n in current
                   if n.get("class") == "android.widget.EditText"
-                  and n.get("package") == PKG), None)
+                  and n.get("package") == PKG and field_is_visible(n)), None)
     if field is not None:
+        screenshot("test-field-ready")
         tap(field)
         break
     # The test field lives at the bottom of Settings.
