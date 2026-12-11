@@ -34,7 +34,7 @@ def nodes():
 def field_is_visible(node):
     x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", node.attrib["bounds"]))
     # Accessibility can expose a clipped field at the navigation bar. Do not tap Home.
-    return x2 > x1 and y2 - y1 >= 40 and 100 < (y1 + y2) // 2 < 2200
+    return x2 > x1 and y2 - y1 >= 40 and 100 < (y1 + y2) // 2 < 2320
 
 def tap(node):
     x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", node.attrib["bounds"]))
