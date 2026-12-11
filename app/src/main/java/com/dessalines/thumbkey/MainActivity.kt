@@ -55,6 +55,7 @@ class ThumbkeyApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         KeywiDiagnostics.install(this)
+        com.dessalines.thumbkey.backup.SyncScheduling.start(this)
     }
 
     private val database by lazy { AppDB.getDatabase(this) }

@@ -85,6 +85,25 @@ class SyncEngineTest {
     }
 
     @Test
+    fun disabledSensitiveCategoryDoesNotDownloadPrivatePayloads() {
+        val key = "PRIVATE/tool-snippets"
+        val local = config(first to "Shared theme")
+        val sensitive = Configuration(
+            covered = themes + SyncCategory.PRIVATE,
+            records = local.records + (key to ConfigRecord(JsonPrimitive("private snippet"))),
+        )
+        val plan = ready(engine.plan(sensitive, null))
+        val privateBlob = plan.privatePayloads.keys.single()
+        publish(plan)
+        provider.reads.clear()
+        val downloaded = ready(engine.plan(local, null, InitialSync.RESTORE))
+        assertEquals(local, downloaded.incoming)
+        assertTrue(privateBlob !in provider.reads)
+        assertEquals(sensitive, ready(engine.plan(sensitive, null, InitialSync.RESTORE)).incoming)
+        assertTrue(privateBlob in provider.reads)
+    }
+
+    @Test
     fun interruptedPublicationAndDuplicateRetriesAreSafe() {
         val bytes = "sample theme package".encodeToByteArray()
         val digest = sha256(bytes)
@@ -147,6 +166,14 @@ class SyncEngineTest {
         assertThrows(IllegalArgumentException::class.java) {
             BackupArchive.read(archive("../configuration.json").inputStream()) { _, _ -> error("Unsafe input accepted") }
         }
+        val duplicate = archive("configuration.json", "configuratioN.json")
+        val needle = "configuratioN.json".encodeToByteArray()
+        for (offset in 0..duplicate.size - needle.size) {
+            if (needle.indices.all { duplicate[offset + it] == needle[it] }) duplicate[offset + 12] = 'n'.code.toByte()
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            BackupArchive.read(duplicate.inputStream()) { _, _ -> }
+        }
         val unexpected = sha256(byteArrayOf(1))
         assertThrows(IllegalArgumentException::class.java) {
             BackupArchive.read(archive("configuration.json", "assets/$unexpected").inputStream()) { _, _ -> }
@@ -165,6 +192,7 @@ class SyncEngineTest {
     private class MemoryProvider : SyncProvider {
         val blobs = mutableMapOf<String, ByteArray>()
         val writes = mutableMapOf<String, Int>()
+        val reads = mutableListOf<String>()
         private val revisions = mutableMapOf<String, Revision>()
         var interruptPublish = false
         var revoked = false
@@ -174,7 +202,10 @@ class SyncEngineTest {
             return revisions.toMap()
         }
 
-        override fun readBlob(digest: String, limit: Int) = blobs[digest]
+        override fun readBlob(digest: String, limit: Int): ByteArray? {
+            reads += digest
+            return blobs[digest]
+        }
         override fun writeBlob(digest: String, data: ByteArray) {
             if (blobs.putIfAbsent(digest, data.copyOf()) == null) writes[digest] = (writes[digest] ?: 0) + 1
         }

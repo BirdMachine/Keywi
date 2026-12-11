@@ -214,6 +214,8 @@ fun BackupAndRestoreScreen(
                         .padding(padding),
             ) {
                 ProvidePreferenceTheme {
+                    BackupSyncSettings(appSettingsViewModel)
+                    Text(stringResource(R.string.legacy_database_backups), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
                     Preference(
                         title = { Text(stringResource(R.string.backup_database)) },
                         icon = {
