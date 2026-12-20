@@ -10,16 +10,20 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.navigation.compose.composable
 import androidx.test.core.app.ApplicationProvider
 import com.dessalines.thumbkey.ui.components.keyboard.KeywiPowerMode
 import com.dessalines.thumbkey.ui.components.keyboard.KeywiPowerPreferences
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -29,7 +33,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "w411dp-h891dp")
@@ -129,6 +132,11 @@ class SettingsDripTest {
                     composable("settings") {
                         GemSettingsTheme(true, dripEnabled = true) { SettingsScreen(nav, model, true, true) }
                     }
+                    SettingsSection.entries.forEach { section ->
+                        composable(section.route) {
+                            GemSettingsTheme(true, dripEnabled = true) { SettingsScreen(nav, model, true, true, section) }
+                        }
+                    }
                     composable("advancedPowerOptions") {
                         GemSettingsTheme(
                             true,
@@ -144,7 +152,7 @@ class SettingsDripTest {
         compose.onNodeWithText("KEYWI ✦").assertIsDisplayed()
         compose.onNodeWithText("A little keyboard atmosphere.").assertIsDisplayed()
         compose.onNodeWithText("YOUR THEME, EVERYWHERE").assertIsDisplayed()
-        compose.onNodeWithText("Gem cuts").assertIsDisplayed()
+        compose.onNodeWithText("Layout & keys").assertIsDisplayed()
 
         fun capture(name: String) {
             val output = File("build/outputs/settings-review/$name.png").apply { parentFile.mkdirs() }
@@ -153,8 +161,10 @@ class SettingsDripTest {
             }
         }
         capture("home")
+        compose.onNodeWithTag("settings-directory").performScrollToNode(hasText("App & backups"))
+        compose.onNodeWithText("App & backups").performClick()
         compose.onNodeWithText("Power options").performScrollTo()
-        compose.onNodeWithText("KEYWI ✦").assertIsDisplayed()
+        compose.onNodeWithText("App & backups").assertIsDisplayed()
         compose.onNodeWithText("Power options").performClick()
         compose.onNodeWithText("Conserved").assertIsDisplayed().performClick()
         capture("power")

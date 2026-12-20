@@ -138,7 +138,7 @@ fun AdvancedBoardManagementScreen(navController: NavController) {
                     "edit" -> selected?.name ?: "Board"
                     "settings" -> "Board settings"
                     "reorder" -> "Reorder boards"
-                    else -> "Boards"
+                    else -> "Custom boards"
                 },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
