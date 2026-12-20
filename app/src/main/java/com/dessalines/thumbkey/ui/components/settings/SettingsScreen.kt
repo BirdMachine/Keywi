@@ -41,7 +41,7 @@ import com.dessalines.thumbkey.db.AppSettingsViewModel
 import com.dessalines.thumbkey.db.DEFAULT_KEYBOARD_LAYOUT
 import com.dessalines.thumbkey.ui.components.common.SettingsNoticeBanners
 import com.dessalines.thumbkey.ui.components.common.TestOutTextField
-import com.dessalines.thumbkey.ui.components.settings.about.USER_GUIDE_URL
+import com.dessalines.thumbkey.ui.components.settings.about.KEYWI_USER_GUIDE_URL
 import com.dessalines.thumbkey.ui.components.settings.lookandfeel.ThemeEditorPage
 import com.dessalines.thumbkey.ui.components.settings.lookandfeel.openThemeEditorPage
 import com.dessalines.thumbkey.utils.KeyboardLayout
@@ -82,13 +82,14 @@ fun SettingsScreen(
             entry.section == section
         }
     }
+    val displayedResults = if (searching) results.distinctBy { it.route ?: it.id } else results
     LaunchedEffect(query) { scroll.scrollToItem(0) }
 
     fun openEntry(entry: SettingsDirectoryEntry) {
         focus.clearFocus()
         keyboard?.hide()
         if (entry.id == "guide") {
-            openLink(USER_GUIDE_URL, context)
+            openLink(KEYWI_USER_GUIDE_URL, context)
         } else {
             val page = ThemeEditorPage.entries.firstOrNull { it.route == entry.route }
             if (page != null) {
@@ -133,7 +134,7 @@ fun SettingsScreen(
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                             )
                         }
-                        if (results.isEmpty()) {
+                        if (displayedResults.isEmpty()) {
                             item("empty") {
                                 Text(stringResource(R.string.settings_search_empty), modifier = Modifier.padding(16.dp))
                             }
@@ -165,7 +166,7 @@ fun SettingsScreen(
                         }
                         item("preview") { TestOutTextField() }
                     }
-                    items(results, key = { it.id }) { entry ->
+                    items(displayedResults, key = { it.id }) { entry ->
                         when (entry.id) {
                             "layouts" -> CharacterLayoutsPreference(appSettingsViewModel)
                             "settings_appearance" -> SettingsAppearancePreference()

@@ -251,8 +251,8 @@
     <string name="settings_entry_diagnostics">Debug &amp; diagnostics</string>
     <string name="settings_entry_diagnostics_summary">Logs, crash reports, process exits and performance details</string>
     <string name="settings_entry_diagnostics_keywords">debugging troubleshooting</string>
-    <string name="settings_entry_guide">Thumb-Key user guide (upstream)</string>
-    <string name="settings_entry_guide_summary">Open the original Thumb-Key guide</string>
+    <string name="settings_entry_guide">Keywi user guide</string>
+    <string name="settings_entry_guide_summary">Themes, typing, tools and Keywi setup</string>
     <string name="settings_entry_guide_keywords">help instructions documentation</string>
     <string name="settings_entry_about">About Keywi</string>
     <string name="settings_entry_about_summary">Version, releases, Keywi guide and project links</string>

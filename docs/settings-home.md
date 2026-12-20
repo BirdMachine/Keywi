@@ -11,3 +11,5 @@ The catalog is `SettingsDirectory.kt`, with searchable text in Android string re
 Shared pages remain shared in this pass. Keyboard tuning still includes sizing, base palette, timing and haptics. Current-word and dictionary controls still live in Keys & groups / Actions & values, as described by the directory shortcut. Toolbar controls remain accessible through the keyboard's Quick Settings; tool-page management has its own direct directory link. Backup and restore remains the existing database export, with explicit copy that theme/media export is separate. Cloud Nest #75 is independent and must reconcile that entry when integrated.
 
 Regression coverage includes six-section navigation, legacy search aliases, multiword matching, search across sections, no-result recovery, query retention after Back, and setup when enabled but not selected. Existing Home/Power rendering coverage follows the new App & backups path. Physical-device and large-font review remain acceptance work.
+
+Keywi’s own handbook is the primary help destination. About retains the original Thumb-Key guide, project links and acknowledgments.
