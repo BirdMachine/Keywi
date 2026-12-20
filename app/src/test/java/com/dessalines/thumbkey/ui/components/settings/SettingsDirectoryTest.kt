@@ -23,12 +23,14 @@ import androidx.test.core.app.ApplicationProvider
 import com.dessalines.thumbkey.db.AppDB
 import com.dessalines.thumbkey.db.AppSettingsRepository
 import com.dessalines.thumbkey.db.AppSettingsViewModel
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
+import org.junit.rules.RuleChain
+import org.junit.rules.TestRule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -36,17 +38,23 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "w320dp-h640dp")
 class SettingsDirectoryTest {
-    @get:Rule val compose = createComposeRule()
+    private val compose = createComposeRule()
     private lateinit var database: AppDB
     private lateinit var nav: NavHostController
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
-    @After fun closeDatabase() {
-        if (::database.isInitialized) database.close()
-    }
+    // Dispose Compose's LiveData observers before closing their database.
+    @get:Rule val rules: TestRule = RuleChain.outerRule(object : ExternalResource() {
+        override fun after() {
+            if (::database.isInitialized) database.close()
+        }
+    }).around(compose)
 
     private fun showDirectory(enabled: Boolean = true, selected: Boolean = true) {
-        database = Room.inMemoryDatabaseBuilder(context, AppDB::class.java).allowMainThreadQueries().build()
+        database = Room.inMemoryDatabaseBuilder(context, AppDB::class.java)
+            .allowMainThreadQueries()
+            .setQueryExecutor { command -> command.run() }
+            .build()
         val model = AppSettingsViewModel(AppSettingsRepository(database.appSettingsDao()))
         compose.setContent {
             nav = rememberNavController()
