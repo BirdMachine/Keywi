@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
@@ -63,6 +64,7 @@ fun SettingsScreen(
     section: SettingsSection? = null,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val settings by appSettingsViewModel.appSettings.observeAsState()
     var query by rememberSaveable { mutableStateOf("") }
     val searching = query.isNotBlank()
@@ -73,10 +75,10 @@ fun SettingsScreen(
         if (searching) {
             matchesSettingsSearch(
                 query,
-                context.getString(entry.title),
-                context.getString(entry.summary),
-                context.getString(entry.keywords),
-                context.getString(entry.section.title),
+                resources.getString(entry.title),
+                resources.getString(entry.summary),
+                resources.getString(entry.keywords),
+                resources.getString(entry.section.title),
             )
         } else {
             entry.section == section
