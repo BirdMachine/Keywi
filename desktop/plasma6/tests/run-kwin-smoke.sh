@@ -27,7 +27,7 @@ python3 "$here/../install.py"
 launcher="$XDG_DATA_HOME/org.birdmachine.keywi.plasma6/launch.sh"
 printf '[Wayland]\nVirtualKeyboardEnabled=true\n' > "$XDG_CONFIG_HOME/kwinrc"
 # The compositor creates a privileged input-method connection for this command.
-kwin_wayland --virtual --no-lockscreen --socket keywi-ci --inputmethod "$launcher" >"$temp/kwin.log" 2>&1 &
+"${KEYWI_KWIN_BINARY:-kwin_wayland}" --virtual --no-lockscreen --socket keywi-ci --inputmethod "$launcher" >"$temp/kwin.log" 2>&1 &
 pid=$!
 # Observe the actual host's private Wayland handshake and QML load. No input injection.
 for i in $(seq 1 60); do

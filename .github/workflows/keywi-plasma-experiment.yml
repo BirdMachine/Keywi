@@ -50,4 +50,9 @@ jobs:
       - name: Start isolated KWin and verify native panel handshake
         run: |
           useradd -m -s /bin/sh keywi-test
-          runuser -u keywi-test -- dbus-run-session -- sh desktop/plasma6/tests/run-kwin-smoke.sh
+          # A package may set CAP_SYS_NICE on KWin. Docker's default bounding
+          # set excludes it, causing execve EPERM. Copy without file capabilities.
+          # This does not grant privileges or modify the installed executable.
+          mkdir -p /tmp/keywi-ci-bin
+          install -m 0755 "$(command -v kwin_wayland)" /tmp/keywi-ci-bin/kwin_wayland
+          runuser -u keywi-test -- dbus-run-session -- env KEYWI_KWIN_BINARY=/tmp/keywi-ci-bin/kwin_wayland sh desktop/plasma6/tests/run-kwin-smoke.sh

@@ -61,6 +61,15 @@ Item {
             tryCompare(editor, "text", "qupbjdgc");
             verify(editor.activeFocus);
         }
+        function test_shiftGestures() {
+            flick("r", 0, -1);
+            tap("a");
+            tryCompare(editor, "text", "A");
+            flick("r", 0, -1);
+            flick("r", 0, 1);
+            tap("n");
+            tryCompare(editor, "text", "An");
+        }
         function test_restrictedDirections() {
             flick("a", 1, 1); flick("i", -1, 1); flick("h", 1, 0);
             tryCompare(editor, "text", "vxk");

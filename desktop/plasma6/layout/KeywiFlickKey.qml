@@ -48,6 +48,7 @@ Key {
     keyPanelDelegate: Component {
         Rectangle {
             property var control
+            property url soundEffect: ""
             anchors.fill: parent
             anchors.margins: 2
             radius: Math.min(width, height) * 0.12
