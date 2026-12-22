@@ -37,12 +37,17 @@ Key {
     onActiveChanged: if (!active) selected = cell.bindings.center
     onClicked: {
         // Qt's shift handler is also used by its stock ShiftKey.
-        if (selected.kind === "shiftOn" && !InputContext.uppercase &&
-                InputContext.priv.shiftHandler.toggleShiftEnabled)
-            InputContext.priv.shiftHandler.toggleShift();
-        if (selected.kind === "shiftOff" && InputContext.uppercase &&
-                InputContext.priv.shiftHandler.toggleShiftEnabled)
-            InputContext.priv.shiftHandler.toggleShift();
+        // Explicit actions are idempotent, unlike toggleShift's double-tap caps lock.
+        let shift = InputContext.priv.shiftHandler;
+        if (!shift.toggleShiftEnabled) return;
+        if (selected.kind === "shiftOn") {
+            shift.clearToggleShiftTimer();
+            shift.shiftActive = true;
+        } else if (selected.kind === "shiftOff") {
+            shift.clearToggleShiftTimer();
+            shift.capsLockActive = false;
+            shift.shiftActive = false;
+        }
     }
 
     keyPanelDelegate: Component {

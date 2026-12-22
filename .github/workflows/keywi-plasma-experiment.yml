@@ -18,20 +18,6 @@ jobs:
       - run: node --test desktop/plasma6/tests/gesture.test.cjs
       - run: python3 desktop/plasma6/tests/test_install.py
       - run: sh -n desktop/plasma6/launch.sh && sh -n desktop/plasma6/tests/run-qt.sh
-  qt-input-panel:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v6
-      - name: Install Qt 6 runtime and Qt Quick Test
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y xvfb xauth qt6-declarative-dev-tools \
-            qt6-virtualkeyboard-plugin qml6-module-qtquick-virtualkeyboard \
-            qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtquick-layouts \
-            qml6-module-qtquick-controls qml6-module-qttest qml6-module-qtqml-workerscript \
-            qml6-module-qtqml-models qml6-module-qtqml
-      - name: Exercise Qt input panel and editor
-        run: xvfb-run -a sh desktop/plasma6/tests/run-qt.sh
   plasma-66-smoke:
     runs-on: ubuntu-24.04
     container: ubuntu:26.04
@@ -48,6 +34,7 @@ jobs:
       - name: Test target Qt input panel
         run: xvfb-run -a sh desktop/plasma6/tests/run-qt.sh
       - name: Start isolated KWin and verify native panel handshake
+        if: ${{ !cancelled() }}
         run: |
           useradd -m -s /bin/sh keywi-test
           # A package may set CAP_SYS_NICE on KWin. Docker's default bounding

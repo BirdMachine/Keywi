@@ -58,3 +58,5 @@ headless KWin session. Its smoke test requires the actual privileged input-metho
 binding, input panel surface creation and Keywi QML load to appear in the trace.
 It does not simulate input across real desktop applications. Run this smoke
 test only in a disposable account or container with `dbus-run-session`.
+
+The CI runtime target is Qt 6.10.2 / Plasma 6.6 on Ubuntu 26.04; older Qt releases are not currently supported or validated.
