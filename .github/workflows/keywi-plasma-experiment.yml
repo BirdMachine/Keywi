@@ -1,0 +1,34 @@
+name: Keywi Plasma experiment
+on:
+  push:
+    branches: ["experiment/flightless-no-more"]
+    paths: ["desktop/plasma6/**", ".github/workflows/keywi-plasma-experiment.yml", "app/src/main/java/com/dessalines/thumbkey/keyboards/ENMessagEase.kt"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portable:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 desktop/plasma6/tools/export-layout.py --check
+      - run: node --test desktop/plasma6/tests/gesture.test.cjs
+      - run: python3 desktop/plasma6/tests/test_install.py
+      - run: sh -n desktop/plasma6/launch.sh desktop/plasma6/tests/run-qt.sh
+  qt-input-panel:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Qt 6 runtime and Qt Quick Test
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth qt6-declarative-dev-tools \
+            qt6-virtualkeyboard-plugin qml6-module-qtquick-virtualkeyboard \
+            qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtquick-layouts \
+            qml6-module-qtquick-controls qml6-module-qttest qml6-module-qtqml-workerscript \
+            qml6-module-qtqml-models qml6-module-qtqml
+      - name: Exercise Qt input panel and editor
+        run: xvfb-run -a sh desktop/plasma6/tests/run-qt.sh
