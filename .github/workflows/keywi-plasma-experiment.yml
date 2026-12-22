@@ -2,7 +2,7 @@ name: Keywi Plasma experiment
 on:
   push:
     branches: ["experiment/flightless-no-more"]
-    paths: ["desktop/plasma6/**", ".github/workflows/keywi-plasma-experiment.yml", "app/src/main/java/com/dessalines/thumbkey/keyboards/ENMessagEase.kt"]
+    paths: ["core/boards/**", "desktop/plasma6/**", ".github/workflows/keywi-plasma-experiment.yml", "app/src/main/java/com/dessalines/thumbkey/keyboards/ENMessagEase.kt"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,7 +17,7 @@ jobs:
       - run: python3 desktop/plasma6/tools/export-layout.py --check
       - run: node --test desktop/plasma6/tests/gesture.test.cjs
       - run: python3 desktop/plasma6/tests/test_install.py
-      - run: sh -n desktop/plasma6/launch.sh desktop/plasma6/tests/run-qt.sh
+      - run: sh -n desktop/plasma6/launch.sh && sh -n desktop/plasma6/tests/run-qt.sh
   qt-input-panel:
     runs-on: ubuntu-24.04
     steps:
@@ -32,3 +32,22 @@ jobs:
             qml6-module-qtqml-models qml6-module-qtqml
       - name: Exercise Qt input panel and editor
         run: xvfb-run -a sh desktop/plasma6/tests/run-qt.sh
+  plasma-66-smoke:
+    runs-on: ubuntu-24.04
+    container: ubuntu:26.04
+    timeout-minutes: 12
+    steps:
+      - name: Install Kubuntu target stack
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y git ca-certificates python3 \
+            kwin-wayland plasma-keyboard qt6-wayland dbus-x11 libgl1-mesa-dri \
+            xvfb xauth qt6-declarative-dev-tools qml6-module-qttest \
+            qml6-module-qtquick-virtualkeyboard qt6-virtualkeyboard-plugin
+      - uses: actions/checkout@v6
+      - name: Test target Qt input panel
+        run: xvfb-run -a sh desktop/plasma6/tests/run-qt.sh
+      - name: Start isolated KWin and verify native panel handshake
+        run: |
+          useradd -m -s /bin/sh keywi-test
+          runuser -u keywi-test -- dbus-run-session -- sh desktop/plasma6/tests/run-kwin-smoke.sh

@@ -39,3 +39,22 @@ test("O's eight flick alternatives, E's punctuation", () => {
     assert.equal(binding(cells[7],30,-30,10).text,"'");
     assert.equal(binding(cells[7],0,30,10).text,".");
 });
+test("Qt renderer data matches the platform-neutral v1 fixture", () => {
+    const portable = JSON.parse(fs.readFileSync(path.join(__dirname, "../../../core/boards/en-messagease-main.json")));
+    assert.equal(portable.schemaVersion, 1);
+    assert.equal(portable.columns, 3);
+    assert.equal(portable.cells.length, 9);
+    assert.deepEqual(JSON.parse(JSON.stringify(cells)), portable.cells);
+    const allowed = {
+        EIGHT_WAY: ["center","topLeft","top","topRight","left","right","bottomLeft","bottom","bottomRight"],
+        FOUR_WAY_CROSS: ["center","left","top","right","bottom"],
+        FOUR_WAY_DIAGONAL: ["center","topLeft","topRight","bottomLeft","bottomRight"],
+        TWO_WAY_HORIZONTAL: ["center","left","right"],
+        TWO_WAY_VERTICAL: ["center","top","bottom"]
+    };
+    for (const cell of portable.cells) {
+        assert.ok(cell.bindings.center);
+        assert.ok(Object.keys(cell.bindings).every(slot => allowed[cell.mode].includes(slot)));
+        assert.ok(Object.values(cell.bindings).every(b => ["text","shiftOn","shiftOff"].includes(b.kind) && b.text.length));
+    }
+});

@@ -25,7 +25,7 @@ The installer creates a separate per-user desktop entry and copies the stock lay
 
 - Plasma Keyboard [v6.6.0](https://github.com/KDE/plasma-keyboard/tree/v6.6.0) owns the input panel surface, IME lifecycle, and Wayland input-method-v1 commits. Its [launcher](https://github.com/KDE/plasma-keyboard/blob/v6.6.0/src/main.cpp) respects `QT_VIRTUALKEYBOARD_LAYOUT_PATH` when `PLASMA_KEYBOARD_USE_QT_LAYOUTS=1`.
 - Qt Virtual Keyboard [6.10.2 Keyboard.qml](https://github.com/qt/qtvirtualkeyboard/blob/v6.10.2/src/components/Keyboard.qml) dispatches flick gestures via the FlickKey type's press/update functions, recalculates the pending virtual key on key changes, and commits on release. Keywi's custom QML key uses this path. This does rely on Qt's implementation details, so runtime compatibility is a gate for the experiment. The newer KDE layout-package engine will need a separate adapter.
-- `Board.js` is generated from Android's `ENMessagEase.kt` character cells, including shift actions. `Gesture.js` ports the restricted direction classifier from Android's `utils/Utils.kt`. Keeping Android as the source and checking the generated layout gives us a shared data boundary without changing Android behavior. Original upstream attribution and repository GPL licensing remain intact. No Qt or Plasma source files are bundled.
+- `Board.js` is generated from Android's `ENMessagEase.kt` character cells, including shift actions. `Gesture.js` ports the restricted direction classifier from Android's `utils/Utils.kt`. The exporter also produces the versioned [portable board fixture](../../core/boards/README.md). Keeping Android as the source and checking both generated representations gives us a shared data boundary without changing Android behavior. Original upstream attribution and repository GPL licensing remain intact. No Qt or Plasma source files are bundled.
 - Desktop still uses KDE's ordinary shift, symbol, space, delete, return, hide, and language controls. Core data is independent of the host; renderer and input adapter are Qt-specific. The swipe distance is a desktop-specific fraction of key size. The Android swipe-return, multitap, long press, toolbar, and advanced theme engine are not yet implemented.
 
 ## Tests
@@ -52,3 +52,9 @@ The first three exercise data parity, gesture resolution and install/rollback. T
 ## Next phases
 
 Validate on Mallard and resolve failures before moving more production code. Extract a versioned action/layout schema and pure Kotlin gesture/formatter models with Android golden tests; later use the same format for custom boards, themes, kaomoji, and suggestions. A standalone compositor adapter and richer Keywi front end can follow once the native contract is proven. Tasker stays on Android. Linux scripting, desktop shortcuts, HK/TD styling, shared UI, preferences, and packaging are future work.
+
+The target-stack CI job additionally uses Ubuntu 26.04 packages and a private
+headless KWin session. Its smoke test requires the actual privileged input-method
+binding, input panel surface creation and Keywi QML load to appear in the trace.
+It does not simulate input across real desktop applications. Run this smoke
+test only in a disposable account or container with `dbus-run-session`.

@@ -5,6 +5,7 @@ import QtQuick.VirtualKeyboard.Components
 import "Board.js" as Board
 
 KeyboardLayout {
+    Component.onCompleted: console.info("Keywi: ME-like layout loaded")
     inputMode: InputEngine.InputMode.Latin
     keyWeight: 100
     KeyboardRow {

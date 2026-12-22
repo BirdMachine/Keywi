@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Keywi portable character board v1",
+  "type": "object",
+  "required": ["schemaVersion", "id", "columns", "cells"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "id": {"type": "string", "minLength": 1},
+    "columns": {"const": 3},
+    "cells": {"type": "array", "minItems": 9, "maxItems": 9, "items": {"$ref": "#/$defs/cell"}}
+  },
+  "$defs": {
+    "binding": {
+      "type": "object",
+      "required": ["kind", "text"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {"enum": ["text", "shiftOn", "shiftOff"]},
+        "text": {"type": "string", "minLength": 1}
+      }
+    },
+    "cell": {
+      "type": "object",
+      "required": ["mode", "bindings"],
+      "additionalProperties": false,
+      "properties": {
+        "mode": {"enum": ["EIGHT_WAY", "FOUR_WAY_CROSS", "FOUR_WAY_DIAGONAL", "TWO_WAY_HORIZONTAL", "TWO_WAY_VERTICAL"]},
+        "bindings": {
+          "type": "object",
+          "required": ["center"],
+          "propertyNames": {"enum": ["center", "topLeft", "top", "topRight", "left", "right", "bottomLeft", "bottom", "bottomRight"]},
+          "additionalProperties": {"$ref": "#/$defs/binding"}
+        }
+      }
+    }
+  }
+}

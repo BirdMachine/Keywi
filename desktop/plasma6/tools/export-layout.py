@@ -11,6 +11,7 @@ import re
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 SOURCE = ROOT / "app/src/main/java/com/dessalines/thumbkey/keyboards/ENMessagEase.kt"
 OUT = ROOT / "desktop/plasma6/layout/Board.js"
+PORTABLE = ROOT / "core/boards/en-messagease-main.json"
 SLOTS = ["center", "topLeft", "top", "topRight", "left", "right",
          "bottomLeft", "bottom", "bottomRight"]
 
@@ -42,19 +43,23 @@ def export(source):
         cells.append({"mode": mode, "bindings": bindings})
     if "".join(c["bindings"]["center"]["text"] for c in cells) != "anihortes":
         raise ValueError("Board center order changed; review export")
-    return "// SPDX-License-Identifier: GPL-3.0-or-later\n// Generated from Android ENMessagEase.kt. Do not edit by hand.\nvar cells = " + json.dumps(cells, ensure_ascii=False, indent=2) + ";\n"
+    return {"schemaVersion": 1, "id": "en-messagease-main", "columns": 3, "cells": cells}
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--source", type=pathlib.Path, default=SOURCE)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    output = export(args.source.read_text())
-    if args.check:
-        if OUT.read_text() != output:
-            raise SystemExit("Board.js is stale; rerun export-layout.py")
-    else:
-        OUT.write_text(output)
+    board = export(args.source.read_text())
+    output = "// SPDX-License-Identifier: GPL-3.0-or-later\n// Generated from Android ENMessagEase.kt. Do not edit by hand.\nvar cells = " + json.dumps(board["cells"], ensure_ascii=False, indent=2) + ";\n"
+    artifacts = {OUT: output, PORTABLE: json.dumps(board, ensure_ascii=False, indent=2) + "\n"}
+    for path, content in artifacts.items():
+        if args.check:
+            if path.read_text() != content:
+                raise SystemExit(f"{path} is stale; rerun export-layout.py")
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content)
 
 if __name__ == "__main__":
     main()
