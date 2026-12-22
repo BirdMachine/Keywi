@@ -18,13 +18,13 @@ The [#63 exploration / PR #65](https://github.com/BirdMachine/Keywi/pull/65) con
 
 #60 gathers flash/fade, trails and GIF/PNG artwork under Advanced themes. Hybrid also gives sound/haptics their own family.
 
-**Decision:** accept one canonical Tap effects editor under Look & feel with a clear shortcut from Feel & sound, or make Feedback the owning family and cross-link from appearance. Recommendation: keep #60's visual-effects ownership and cross-links; avoid a second writable copy of the controls. Theme package scope remains a separate decision/implementation.
+**Integrated on Dev through #72 (2026-12-11):** #60 owns one canonical Tap effects editor under Advanced themes, with shortcuts from Keypress effects and the legacy overlay route. Schema 4 includes flash/fade/trail settings; sounds and action artwork remain separate. The overall settings-home architecture remains a proposal.
 
 ## How much Chromatic UI Lab to adopt
 
-[PR #57's final journal](https://github.com/BirdMachine/Keywi/blob/feature/chromatic-ui-lab-2026-10-27/CHROMATIC_UI_LAB_PROGRESS.md) extends beyond the initial recipes/jump rail into slider textures, staged selection and non-destructive imports.
+[PR #57's final journal](https://github.com/BirdMachine/Keywi/blob/385967c40ff19e45f9c13b88e2419296f0324d8a/CHROMATIC_UI_LAB_PROGRESS.md) extends beyond the initial recipes/jump rail into slider textures, staged selection and non-destructive imports.
 
-**Decision:** select experiments individually after seeing their current visuals. Recommendation: extract desired recipes/slider styling separately after #56/#60 settle their state and navigation contracts. Historical green builds do not replace visual review. No automatic whole-lab merge.
+**Consolidated through #72 (2026-12-11):** retained staged selection, inactive imports, reset confirmation, opt-in slider textures and reversible material recipes after reconciling persistence/navigation. The original jump-rail/fold editor composition is archived in [the experiment source](../experiments/chromatic-ui-lab/README.md), rather than competing with #60 subpages. Combined CI passed; physical-device visual acceptance remains open.
 
 ## Scope that is already settled
 

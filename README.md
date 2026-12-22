@@ -33,3 +33,5 @@ The handbook includes dated screenshots and source checkpoints; see [screenshot 
 ## Added by AI here: some next goals! 🥝✨
 
 [Eventuals — Birdie's feature plans and idea incubator](docs/planning/ideas.md) keeps presentation polish, the release LED, theme sharing, Tasker scene pages and other experiments together. Ideas stay distinct from implemented features and the active work queue.
+
+Maintainers: [theme round-trip and capture checklist](docs/guide/theme-roundtrip-and-capture.md).

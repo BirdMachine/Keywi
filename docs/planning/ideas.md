@@ -44,6 +44,6 @@ See [the workbench](README.md) for current status and integration order. This fi
 - [#62 / #64 · Gesture labels and collapsible editors](https://github.com/BirdMachine/Keywi/issues/62): merged. Preserve this behavior during later redesigns.
 - [#63 / #65 · Settings architecture](https://github.com/BirdMachine/Keywi/issues/63): exploration delivered; architecture and implementation scope await a choice.
 - [#59 · Nova-style transitions](https://github.com/BirdMachine/Keywi/issues/59): still an idea; preserve ordinary tap access and reduced/off motion.
-- [#61 · Real-package round-trip evidence](https://github.com/BirdMachine/Keywi/pull/61): provider and live-capture checks remain open. Its schema-3 findings must be reconciled if #56 lands.
+- [#61 · Real-package round-trip evidence](https://github.com/BirdMachine/Keywi/pull/61): provider and live-capture checks remain open. Its dated schema-3 fixture findings are preserved; integrated schema 4 also includes flash/fade/trail settings.
 
 Themes apply across geometry; ME-Like, Machine Cut and other geometry work keep their architectural references under [documentation](../README.md). Shader rendering remains a separate experiment. None of these ideas promises a release date.
