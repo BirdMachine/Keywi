@@ -44,7 +44,7 @@ fun AdvancedPowerOptionsScreen(navController: NavController) {
                 MaterialTheme.colorScheme.background
             },
         topBar = {
-            SimpleTopAppBar(text = "Advanced Power Options", navController = navController)
+            SimpleTopAppBar(text = "Power options", navController = navController)
         },
     ) { padding ->
         Column(
