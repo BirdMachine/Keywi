@@ -5,6 +5,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -43,9 +45,9 @@ class SearchableMultiSelectListPreferenceTest {
         compose.onNodeWithText("Character layouts").performClick()
         compose.onAllNodesWithText("Keywi").assertCountEquals(1)
         compose.onNodeWithText("Search layouts").performTextReplacement("Spanish")
-        compose.onNodeWithText("Spanish").assertIsDisplayed().performClick()
+        compose.onNode(hasText("Spanish") and isToggleable()).assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(setOf("Keywi"), saved) }
-        compose.onNodeWithText("Spanish").assertIsDisplayed()
+        compose.onNode(hasText("Spanish") and isToggleable()).assertIsDisplayed()
         compose.onNodeWithContentDescription("Clear search").performClick()
         compose.onAllNodesWithText("Keywi").assertCountEquals(1)
         compose.onNodeWithText(android.R.string.ok.let { androidx.test.core.app.ApplicationProvider.getApplicationContext<Application>().getString(it) }).performClick()
