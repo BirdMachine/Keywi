@@ -26,6 +26,7 @@ import com.dessalines.thumbkey.utils.getVersionCode
 import com.dessalines.thumbkey.utils.openLink
 
 const val USER_GUIDE_URL = "https://github.com/dessalines/thumb-key#user-guide"
+const val KEYWI_USER_GUIDE_URL = "https://github.com/BirdMachine/Keywi/blob/main/docs/guide/README.md"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -50,6 +51,7 @@ fun AboutScreen(navController: NavController) {
                     "A colorful keyboard fork grown from Thumb-Key. Keywi's changes, releases and issue tracker live in its own repository.",
                 )
             }
+            AboutLink("Keywi user guide", "Themes, typing, tools and Keywi setup", KEYWI_USER_GUIDE_URL)
             AboutLink("Keywi release history", "Keywi builds and patch notes", "$KEYWI_GITHUB_URL/releases")
             AboutLink("Keywi issue tracker", "Report Keywi bugs and requests here", "$KEYWI_GITHUB_URL/issues")
             AboutLink("Keywi GitHub", "Source code for this Keywi fork", KEYWI_GITHUB_URL)
@@ -63,6 +65,7 @@ fun AboutScreen(navController: NavController) {
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
+            AboutLink("Thumb-Key user guide (upstream)", "The original project’s instructions", USER_GUIDE_URL)
             AboutLink("Thumb-Key GitHub (upstream)", "Thumb-Key source code; separate from Keywi", THUMBKEY_GITHUB_URL)
             AboutLink("Thumb-Key Patreon", "Supports THUMB-KEY, NOT KEYWI", THUMBKEY_PATREON_URL)
             AboutLink("Thumb-Key Liberapay", "Supports THUMB-KEY, NOT KEYWI", THUMBKEY_LIBERAPAY_URL)

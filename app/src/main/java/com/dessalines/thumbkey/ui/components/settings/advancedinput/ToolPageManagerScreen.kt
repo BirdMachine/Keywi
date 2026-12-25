@@ -33,6 +33,7 @@ import com.dessalines.thumbkey.ui.components.keyboard.FancyTextFormatter
 import com.dessalines.thumbkey.ui.components.keyboard.ManagedCollection
 import com.dessalines.thumbkey.ui.components.keyboard.ManagedEntry
 import com.dessalines.thumbkey.ui.components.keyboard.QuickTool
+import com.dessalines.thumbkey.ui.components.keyboard.ToolDeckPreferencesSection
 import com.dessalines.thumbkey.ui.components.keyboard.ToolPageConfig
 import com.dessalines.thumbkey.ui.components.keyboard.ToolPagePreferences
 import com.dessalines.thumbkey.ui.components.keyboard.ToolbarPage
@@ -90,7 +91,8 @@ fun ToolPageManagerScreen() {
                 TextButton(onClick = { openKeywiSettings(context, "advancedBoards") }) { Text("Manage character boards & key actions") }
             }
             if (section == "pages") {
-                Text("Hide pages from the swipe cycle, change their " +
+                ToolDeckPreferencesSection()
+                Text("Hide pages from the picker and swipe cycle, change their " +
 "order, and choose the double-tap home. " +
 "Character input always stays available.")
                 val pages = ordered(config.pages, ToolbarPage.entries.map { it.name })
