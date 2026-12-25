@@ -4,6 +4,8 @@ Keywi bundles a version-pinned **Unicode 18.0.0** character catalog. Names and
 properties are independent of Android's ICU version: a new character can be
 found and inserted even when the installed fonts cannot display it.
 
+Open the Tool Deck with a diamond tap, select **Unicode library (U+)**, or swipe through the enabled toolbar tools. All three picker styles share the same tool order and visibility. Older customized page orders keep their previous ordering; Unicode is appended and can be moved or hidden in Tool pages & palettes.
+
 ## Scope
 
 The catalog contains **172,873 assigned scalar characters**: 172,808 graphic and

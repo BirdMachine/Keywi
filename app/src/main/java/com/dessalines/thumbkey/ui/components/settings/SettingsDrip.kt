@@ -66,7 +66,7 @@ import kotlin.math.max
 
 /** Shared artwork for modern settings, including the advanced theme editor. Legacy controls stay isolated. */
 fun usesSettingsDrip(route: String?): Boolean =
-    route in
+    SettingsSection.entries.any { it.route == route } || route in
         setOf(
             "settings",
             "advancedLookAndFeel",

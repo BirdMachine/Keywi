@@ -84,7 +84,7 @@ fun AdvancedInputScreen(navController: NavController) {
                     onClick = { navController.navigate("otherSettings") },
                 )
                 Preference(
-                    title = { Text(stringResource(R.string.context_engine)) },
+                    title = { Text(stringResource(R.string.settings_entry_context)) },
                     summary = { Text(stringResource(R.string.context_engine_description)) },
                     icon = {
                         Icon(
@@ -131,7 +131,7 @@ fun ContextEngineScreen() {
             },
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(stringResource(R.string.context_engine)) },
+                title = { Text(stringResource(R.string.settings_entry_context)) },
             )
         },
     ) { padding ->
