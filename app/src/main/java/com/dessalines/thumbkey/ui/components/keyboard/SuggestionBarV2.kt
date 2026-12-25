@@ -400,6 +400,10 @@ fun SuggestionBarV2(
     onFancyOpen: () -> Unit = {},
     page: ToolbarPage = ToolbarPage.CHARACTERS,
     onPage: (ToolbarPage) -> Unit = {},
+    availablePages: List<ToolbarPage>? = null,
+    pickerOpen: Boolean = false,
+    onTogglePicker: (() -> Unit)? = null,
+    onDismissPicker: () -> Unit = {},
 ) {
     val suggestionScroll = rememberScrollState()
     LaunchedEffect(suggestionScroll, page) {
@@ -533,7 +537,11 @@ fun SuggestionBarV2(
                 modifier = Modifier.fillMaxSize().padding(start = 6.dp, end = 0.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SuggestionToolbarContent(
+                if (pickerOpen) {
+                    Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("Tools", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+                    }
+                } else SuggestionToolbarContent(
                     page = page,
                     modifier = Modifier.weight(1f).fillMaxSize(),
                     onReturnToKeyboard = { onPage(ToolbarPage.CHARACTERS) },
@@ -627,6 +635,10 @@ fun SuggestionBarV2(
                         SuggestionPreferences.setEnabled(ime, enabled)
                     },
                     onPage = onPage,
+                    availablePages = availablePages,
+                    pickerOpen = pickerOpen,
+                    onTogglePicker = onTogglePicker,
+                    onDismissPicker = onDismissPicker,
                 )
             }
         }
