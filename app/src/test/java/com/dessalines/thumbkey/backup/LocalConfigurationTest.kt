@@ -5,6 +5,8 @@ import android.content.Context
 import com.dessalines.thumbkey.db.AppDB
 import com.dessalines.thumbkey.ui.components.keyboard.KeywiPowerMode
 import com.dessalines.thumbkey.ui.components.keyboard.KeywiPowerPreferences
+import com.dessalines.thumbkey.ui.components.keyboard.ToolDeckStyle
+import com.dessalines.thumbkey.ui.components.keyboard.ToolbarViewPreferences
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
@@ -88,6 +90,26 @@ class LocalConfigurationTest {
         assertEquals(KeywiPowerMode.DESPERATE, KeywiPowerPreferences.load(context))
         profile.reset()
         assertEquals(KeywiPowerMode.UNBRIDLED, KeywiPowerPreferences.load(context))
+    }
+
+    @Test
+    fun portableToolSettingsPreserveDeckContainerAndLegacyTap() {
+        settings
+        val local = LocalConfiguration(context)
+        val categories = setOf(SyncCategory.TOOLS)
+        ToolbarViewPreferences.setPickerStyle(context, ToolDeckStyle.ANCHORED_LIST)
+        ToolbarViewPreferences.setLegacySingleTap(context, true)
+        val saved = local.capture(categories)
+        assertEquals(JsonPrimitive("ANCHORED_LIST"), saved.records["TOOLS/prefs/toolbar_views/picker_style"]?.value)
+        assertEquals(JsonPrimitive(true), saved.records["TOOLS/prefs/toolbar_views/legacy_single_tap"]?.value)
+        val buffer = ByteArrayOutputStream()
+        local.archive(buffer, saved)
+        val restored = BackupArchive.read(buffer.toByteArray().inputStream(), local::cache)
+        ToolbarViewPreferences.setPickerStyle(context, ToolDeckStyle.FULL_DECK)
+        ToolbarViewPreferences.setLegacySingleTap(context, false)
+        local.apply(restored, local.capture(categories))
+        assertEquals(ToolDeckStyle.ANCHORED_LIST, ToolbarViewPreferences.pickerStyle(context))
+        assertTrue(ToolbarViewPreferences.legacySingleTap(context))
     }
 
     @Test

@@ -63,7 +63,7 @@ fun OtherSettingsScreen(
                 MaterialTheme.colorScheme.background
             },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = { SimpleTopAppBar(text = "Hardware keyboard compatibility", navController = navController) },
+        topBar = { SimpleTopAppBar(text = stringResource(R.string.settings_entry_hardware), navController = navController) },
     ) { padding ->
         Column(
             modifier =

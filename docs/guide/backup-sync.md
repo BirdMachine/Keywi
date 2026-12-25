@@ -25,7 +25,7 @@ before enabling the switch or sharing an export.
 
 ## On the device
 
-Open **Settings → Backup & Sync**. Export, share, import and view recovery
+Open **Settings → App & backups → Backup & Sync**. Export, share, import and view recovery
 history with or without a Google account. Existing database ZIPs still use the
 **Legacy database backups** section. Single-theme packages still use the theme
 library.
@@ -57,7 +57,7 @@ record from a category that was captured represents a deletion compared with the
 previous revision. A category omitted from a device's selection leaves the
 cloud copy in place. Distinct themes, custom boards, gradients and Tasker
 bindings have independent stable IDs. Boards and gradients retain explicit
-ordering. Tool collection and sound-pack settings are merged as records.
+ordering. Tool collection, Tool Deck picker style, legacy tap behavior and sound-pack settings are merged as records.
 
 Keywi stages and verifies hashes before applying a configuration. It stores a
 local recovery journal and keeps the five most recent recovery ZIPs. The Room

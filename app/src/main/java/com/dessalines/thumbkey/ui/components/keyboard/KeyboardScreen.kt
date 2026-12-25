@@ -267,7 +267,7 @@ fun KeyboardScreen(
     val backdropEnabled =
         keywiEnabled && (settings?.backdropEnabled ?: DEFAULT_BACKDROP_ENABLED).toBool()
     val backdropGradient = BackdropThemePreferences.load(ctx).toBackdrop()
-    val backdropPadding = 6.dp
+    // The toolbar-to-keys gap is supplied by ComposeKeyboardView, independently of the backdrop.
     val keyPadding = settings?.keyPadding ?: DEFAULT_KEY_PADDING
     val autoSizeKeys = (settings?.autoSizeKeys ?: DEFAULT_AUTO_SIZE_KEYS).toBool()
     val nonSquareKeys = (settings?.nonSquareKeys ?: DEFAULT_NON_SQUARE_KEYS).toBool()
@@ -331,8 +331,7 @@ fun KeyboardScreen(
                                 if (!ignoreBottomPadding) Modifier.safeDrawingPadding() else Modifier,
                             ).padding(
                                 bottom = pushupSizeDp,
-                            ).fillMaxWidth()
-                            .then(if (backdropEnabled) Modifier.padding(top = backdropPadding) else Modifier),
+                            ).fillMaxWidth(),
                 ) {
                     val emojiPickerHeight = Dp((keyHeight * (emojiModeLayout.arr.size - 1)) - (keyPadding * 2))
                     Box(
@@ -491,8 +490,7 @@ fun KeyboardScreen(
                                 if (!ignoreBottomPadding) Modifier.safeDrawingPadding() else Modifier,
                             ).padding(
                                 bottom = pushupSizeDp,
-                            ).fillMaxWidth()
-                            .then(if (backdropEnabled) Modifier.padding(top = backdropPadding) else Modifier),
+                            ).fillMaxWidth(),
                 ) {
                     Box(
                         modifier =
@@ -679,8 +677,7 @@ fun KeyboardScreen(
                         .then(if (!ignoreBottomPadding) Modifier.safeDrawingPadding() else Modifier)
                         .padding(bottom = pushupSizeDp)
                         .fillMaxWidth()
-                        .height(keyboardHeight)
-                        .then(if (backdropEnabled) Modifier.padding(top = backdropPadding) else Modifier),
+                        .height(keyboardHeight),
             )
         }
     } else if (mode == KeyboardMode.CLIPBOARD) {
@@ -711,8 +708,7 @@ fun KeyboardScreen(
                         ).padding(
                             bottom = pushupSizeDp,
                         ).fillMaxWidth()
-                        .height(keyboardHeight)
-                        .then(if (backdropEnabled) Modifier.padding(top = backdropPadding) else Modifier),
+                        .height(keyboardHeight),
             ) {
                 ClipboardHistoryScreen(
                     clipboardItems = clipboardItems,
@@ -773,8 +769,7 @@ fun KeyboardScreen(
                             if (drawBackdrop) Modifier.keyboardGradientBackground(backdropGradient) else Modifier,
                         ).then(
                             if (!ignoreBottomPadding) Modifier.safeDrawingPadding() else Modifier,
-                        ).padding(bottom = pushupSizeDp)
-                        .then(if (backdropEnabled) Modifier.padding(top = backdropPadding) else Modifier),
+                        ).padding(bottom = pushupSizeDp),
             ) {
                 if (drawBackdrop) {
                     Box(

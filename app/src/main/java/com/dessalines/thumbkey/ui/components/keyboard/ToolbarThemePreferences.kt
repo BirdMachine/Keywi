@@ -1,8 +1,13 @@
 package com.dessalines.thumbkey.ui.components.keyboard
 
 import android.content.Context
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.dp
 
 private const val TOOLBAR_PREFS_NAME = "birdie_toolbar_theme"
 private const val KEY_MIGRATED = "migrated"
@@ -155,4 +160,11 @@ object ToolbarLayoutPreferences {
             .putFloat(KEY_TO_KEYBOARD_GAP, value.coerceIn(0f, 24f))
             .apply()
     }
+}
+
+/** The sole extra vertical space between the toolbar and the keyboard. */
+@Composable
+internal fun ToolbarKeyboardGap(context: Context) {
+    val gap = ToolbarLayoutPreferences.loadKeyboardGap(context)
+    if (gap > 0f) Spacer(Modifier.height(gap.dp))
 }

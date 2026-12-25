@@ -111,6 +111,11 @@ class MainActivity : AppCompatActivity() {
                     gemSettingsDestination(
                         "settings",
                     ) { SettingsScreen(navController, appSettingsViewModel, thumbkeyEnabled, thumbkeySelected) }
+                    com.dessalines.thumbkey.ui.components.settings.SettingsSection.entries.forEach { section ->
+                        gemSettingsDestination(section.route) {
+                            SettingsScreen(navController, appSettingsViewModel, thumbkeyEnabled, thumbkeySelected, section)
+                        }
+                    }
                     gemSettingsDestination("lookAndFeel") { LookAndFeelScreen(navController, appSettingsViewModel) }
                     gemSettingsDestination("advancedBoards") {
                         com.dessalines.thumbkey.ui.components.settings.boards

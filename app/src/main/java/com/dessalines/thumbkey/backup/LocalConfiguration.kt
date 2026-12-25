@@ -60,8 +60,8 @@ private val preferences =
         add(SyncCategory.PRIVATE, "kaomoji_search_sources", ValueType.JSON, "sources")
         add(SyncCategory.PRIVATE, "kaomoji_search_sources", ValueType.TEXT, "active")
 
-        add(SyncCategory.TOOLS, "toolbar_views", ValueType.BOOLEAN, "invert_tool_scroll")
-        add(SyncCategory.TOOLS, "toolbar_views", ValueType.TEXT, "home", "icon_style", "DOUBLE_TAP", "TRIPLE_TAP", "HOLD")
+        add(SyncCategory.TOOLS, "toolbar_views", ValueType.BOOLEAN, "invert_tool_scroll", "legacy_single_tap")
+        add(SyncCategory.TOOLS, "toolbar_views", ValueType.TEXT, "home", "icon_style", "DOUBLE_TAP", "TRIPLE_TAP", "HOLD", "picker_style")
         add(SyncCategory.THEMES, "keywi_gradient_library", ValueType.OBJECTS, "gradients_json")
         add(SyncCategory.EFFECTS, "keywi_feedback", ValueType.TEXT, "mode")
         add(SyncCategory.EFFECTS, "keywi_action_sounds", ValueType.SOUND, "config")
