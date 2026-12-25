@@ -28,6 +28,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -529,10 +530,7 @@ fun SuggestionBarV2(
             color = MaterialTheme.colorScheme.surface.copy(alpha = if (enabled) 0.30f else 0.20f),
             modifier = Modifier.fillMaxWidth().height(BAR_HEIGHT_DP.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxSize().padding(start = 6.dp, end = 0.dp, top = 4.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            SuggestionToolbarRow {
                 SuggestionToolbarContent(
                     page = page,
                     modifier = Modifier.weight(1f).fillMaxSize(),
@@ -631,6 +629,16 @@ fun SuggestionBarV2(
             }
         }
     }
+}
+
+/** Keep the full-width toolbar backdrop while insetting its content symmetrically. */
+@Composable
+internal fun SuggestionToolbarRow(content: @Composable RowScope.() -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
 }
 
 /** The toggle follows the key border, including its metallic gradient, above the active fill. */
