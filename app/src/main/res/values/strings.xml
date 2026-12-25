@@ -231,7 +231,7 @@
     <string name="settings_entry_vibration_summary">Open keyboard tuning for vibration strength and duration</string>
     <string name="settings_entry_vibration_keywords">haptics vibrate feedback</string>
     <string name="settings_entry_tools">Tool pages &amp; palettes</string>
-    <string name="settings_entry_tools_summary">Manage tool pages, formatting, kaomoji and snippets</string>
+    <string name="settings_entry_tools_summary">Manage tool pages, formatting, kaomoji, Unicode and snippets</string>
     <string name="settings_entry_tools_keywords">advanced characters toolbar home emoji unicode</string>
     <string name="settings_entry_tasker">Tasker theme updates</string>
     <string name="settings_entry_tasker_summary">Let tasks change backgrounds, gradients and border colors</string>

@@ -74,9 +74,11 @@ class ToolDeckTest {
             hiddenPages = setOf("FORMATTING"),
         )
         val all = availableToolbarPages(config.visiblePages(), true)
-        assertEquals(listOf(ToolbarPage.KAOMOJI, ToolbarPage.CHARACTERS, ToolbarPage.SNIPPETS, ToolbarPage.QUICK_SETTINGS), all)
+        assertEquals(listOf(ToolbarPage.KAOMOJI, ToolbarPage.CHARACTERS, ToolbarPage.SNIPPETS, ToolbarPage.QUICK_SETTINGS, ToolbarPage.UNICODE), all)
         assertEquals(ToolbarPage.SNIPPETS, nextToolbarPage(all, ToolbarPage.CHARACTERS, 1))
-        assertEquals(ToolbarPage.KAOMOJI, nextToolbarPage(all, ToolbarPage.QUICK_SETTINGS, 1))
+        assertEquals(ToolbarPage.UNICODE, nextToolbarPage(all, ToolbarPage.QUICK_SETTINGS, 1))
+        assertEquals(ToolbarPage.KAOMOJI, nextToolbarPage(all, ToolbarPage.UNICODE, 1))
+        assertFalse(ToolbarPage.UNICODE in availableToolbarPages(config.copy(hiddenPages = config.hiddenPages + "UNICODE").visiblePages(), true))
         val restricted = availableToolbarPages(config.visiblePages(), false)
         assertEquals(listOf(ToolbarPage.CHARACTERS, ToolbarPage.QUICK_SETTINGS), restricted)
         assertEquals(ToolbarPage.QUICK_SETTINGS, nextToolbarPage(restricted, ToolbarPage.CHARACTERS, -1))
@@ -105,7 +107,7 @@ class ToolDeckTest {
                     }
                     if (open) ToolDeckOverlay(
                         style = style,
-                        pages = listOf(ToolbarPage.CHARACTERS, ToolbarPage.FORMATTING, ToolbarPage.QUICK_SETTINGS),
+                        pages = listOf(ToolbarPage.CHARACTERS, ToolbarPage.FORMATTING, ToolbarPage.UNICODE, ToolbarPage.QUICK_SETTINGS),
                         selected = chosen,
                         suggestionsEnabled = suggestions,
                         onSuggestionsChanged = { suggestions = it },
@@ -136,6 +138,13 @@ class ToolDeckTest {
             compose.onNodeWithText("Quick Settings").performScrollTo().performClick()
             compose.runOnIdle {
                 assertEquals(ToolbarPage.QUICK_SETTINGS, chosen)
+                assertFalse(open)
+                assertEquals(0, underlyingClicks)
+            }
+            compose.runOnIdle { open = true }
+            compose.onNodeWithText("Unicode library").performScrollTo().performClick()
+            compose.runOnIdle {
+                assertEquals(ToolbarPage.UNICODE, chosen)
                 assertFalse(open)
                 assertEquals(0, underlyingClicks)
             }

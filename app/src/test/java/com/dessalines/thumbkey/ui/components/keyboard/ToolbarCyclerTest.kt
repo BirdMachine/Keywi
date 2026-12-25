@@ -68,7 +68,7 @@ class ToolbarCyclerTest {
         }
     }
 
-    private fun cycler() = compose.onNodeWithContentDescription("${current.title}, page ${current.ordinal + 1} of 4")
+    private fun cycler() = compose.onNodeWithContentDescription("${current.title}, page ${current.ordinal + 1} of 5")
 
     private fun settleTaps() {
         compose.mainClock.advanceTimeBy(600)
