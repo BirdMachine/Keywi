@@ -7,7 +7,6 @@ import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -17,6 +16,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableIntStateOf
@@ -32,6 +32,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -61,8 +62,14 @@ import com.dessalines.thumbkey.ui.components.keyboard.KeywiAppearancePreferences
 import com.dessalines.thumbkey.ui.components.keyboard.MachineCutSkeleton
 import com.dessalines.thumbkey.ui.components.keyboard.PaletteSearchCapture
 import com.dessalines.thumbkey.ui.components.keyboard.SuggestionBarV2
+import com.dessalines.thumbkey.ui.components.keyboard.SuggestionPreferences
+import com.dessalines.thumbkey.ui.components.keyboard.ToolDeckOverlay
+import com.dessalines.thumbkey.ui.components.keyboard.ToolPagePreferences
+import com.dessalines.thumbkey.ui.components.keyboard.availableToolbarPages
+import com.dessalines.thumbkey.ui.components.keyboard.rememberToolDeckStyle
+import com.dessalines.thumbkey.ui.components.keyboard.rememberToolPageConfig
 import com.dessalines.thumbkey.ui.components.keyboard.ToolbarBorderPreferences
-import com.dessalines.thumbkey.ui.components.keyboard.ToolbarLayoutPreferences
+import com.dessalines.thumbkey.ui.components.keyboard.ToolbarKeyboardGap
 import com.dessalines.thumbkey.ui.components.keyboard.ToolbarPage
 import com.dessalines.thumbkey.ui.components.keyboard.ToolbarThemePreferences
 import com.dessalines.thumbkey.ui.theme.ThumbkeyTheme
@@ -104,9 +111,28 @@ class ComposeKeyboardView(
             remember(ctx) { ActionGifPreferences.load(ctx) }
             var keyboardHeightPx by remember { mutableIntStateOf(0) }
             var activePalette by remember { mutableStateOf<InputPalette?>(null) }
-            val toolConfig = com.dessalines.thumbkey.ui.components.keyboard.rememberToolPageConfig()
-            androidx.compose.runtime.LaunchedEffect(toolConfig) {
-                if (ToolbarPage.from(activePalette) !in toolConfig.visiblePages()) activePalette = null
+            val toolConfig = rememberToolPageConfig()
+            val pickerStyle = rememberToolDeckStyle()
+            var pickerOpen by remember { mutableStateOf(false) }
+            fun allowedPalettes() = ContextEnginePolicy
+                .evaluate(ctx.inputContext, ContextEnginePreferences.load(ctx))
+                .canOfferInputPalettes
+            val availablePages = availableToolbarPages(toolConfig.visiblePages(), allowedPalettes())
+            LaunchedEffect(availablePages, keywiEnabled, advanced) {
+                if (ToolbarPage.from(activePalette) !in availablePages) {
+                    PaletteSearchCapture.release(clear = true)
+                    activePalette = null
+                }
+                if (!keywiEnabled && advanced) pickerOpen = false
+            }
+            // Recheck policy at action time as well as during composition.
+            val selectPage: (ToolbarPage) -> Unit = { page ->
+                pickerOpen = false
+                val selectable = availableToolbarPages(ToolPagePreferences.load(ctx).visiblePages(), allowedPalettes())
+                if (page in selectable && ToolbarPage.from(activePalette) != page) {
+                    PaletteSearchCapture.release(clear = true)
+                    activePalette = page.palette
+                }
             }
             val paletteStateHolder = rememberSaveableStateHolder()
 
@@ -132,36 +158,16 @@ class ComposeKeyboardView(
                                 SuggestionBarV2(
                                     ctx,
                                     page = ToolbarPage.from(activePalette),
-                                    onPage = { page ->
-                                        PaletteSearchCapture.release(clear = true)
-                                        val allowed =
-                                            ContextEnginePolicy
-                                                .evaluate(
-                                                    ctx.inputContext,
-                                                    ContextEnginePreferences.load(ctx),
-                                                ).canOfferInputPalettes
-                                        activePalette =
-                                            if (page == ToolbarPage.CHARACTERS || page == ToolbarPage.QUICK_SETTINGS ||
-                                                allowed
-                                            ) {
-                                                page.palette
-                                            } else {
-                                                null
-                                            }
-                                    },
+                                    onPage = selectPage,
+                                    availablePages = availablePages,
+                                    pickerOpen = pickerOpen,
+                                    onTogglePicker = { pickerOpen = !pickerOpen },
+                                    onDismissPicker = { pickerOpen = false },
                                     onKaomoji = {
-                                        if (activePalette == InputPalette.KAOMOJI) {
-                                            PaletteSearchCapture.release(clear = true)
-                                            activePalette = null
-                                        } else {
-                                            PaletteSearchCapture.release(clear = true)
-                                            activePalette = InputPalette.KAOMOJI
-                                        }
+                                        selectPage(if (activePalette == InputPalette.KAOMOJI) ToolbarPage.CHARACTERS else ToolbarPage.KAOMOJI)
                                     },
                                     onFancyOpen = {
-                                        PaletteSearchCapture.release(clear = true)
-                                        activePalette =
-                                            if (activePalette == InputPalette.FANCY_TEXT) null else InputPalette.FANCY_TEXT
+                                        selectPage(if (activePalette == InputPalette.FANCY_TEXT) ToolbarPage.CHARACTERS else ToolbarPage.FORMATTING)
                                     },
                                 )
                                 val width = if (advanced) ToolbarBorderPreferences.loadWidth(ctx) else 0f
@@ -192,11 +198,11 @@ class ComposeKeyboardView(
                                     }
                                 }
                             }
-                            val gap = ToolbarLayoutPreferences.loadKeyboardGap(ctx)
-                            if (gap > 0f) Spacer(Modifier.height(gap.dp))
+                            ToolbarKeyboardGap(ctx)
                         }
 
                         Box(Modifier.fillMaxWidth().clipToBounds().zIndex(0f)) {
+                          Box(Modifier.fillMaxWidth().then(if (pickerOpen) Modifier.clearAndSetSemantics {} else Modifier)) {
                             if (keywiEnabled && keyboardHeightPx > 0 && mainBackdrop.mode != BackdropMode.COLORFUL &&
                                 mainBackdrop.mode != BackdropMode.NONE
                             ) {
@@ -315,13 +321,27 @@ class ComposeKeyboardView(
                                         modifier = Modifier.align(Alignment.BottomCenter).zIndex(5f),
                                         onFancyApply = applyFancyText,
                                         onPreferencesChanged = { quickSettingsRevision++ },
-                                        onSwitchPalette = { next ->
-                                            PaletteSearchCapture.release(clear = true)
-                                            activePalette = next
-                                        },
+                                        onSwitchPalette = { next -> selectPage(ToolbarPage.from(next)) },
                                     )
                                 }
                             }
+                          }
+                          // Match the measured panel instead of contributing to IME height.
+                          if (pickerOpen && (keywiEnabled || !advanced)) {
+                              ToolDeckOverlay(
+                                  style = pickerStyle,
+                                  pages = availablePages,
+                                  selected = ToolbarPage.from(activePalette),
+                                  modifier = Modifier.matchParentSize().zIndex(6f),
+                                  onSelect = selectPage,
+                                  onDismiss = { pickerOpen = false },
+                                  suggestionsEnabled = SuggestionPreferences.enabled(ctx),
+                                  onSuggestionsChanged = { enabled ->
+                                      SuggestionPreferences.setEnabled(ctx, enabled)
+                                      quickSettingsRevision++
+                                  },
+                              )
+                          }
                         }
                     }
                 }

@@ -22,12 +22,19 @@ const pages = [
   ['troubleshooting.md', 'Troubleshooting', '?'],
   ['screenshots.md', 'Screenshot gallery', '▧'],
   ['maintaining-the-guide.md', 'Maintainer notes', '↗'],
+  ['theme-roundtrip-and-capture.md', 'Theme round-trip & capture', '◉'],
 ];
 const htmlName = name => name === 'README.md' ? 'index.html' : name.replace(/\.md$/, '.html');
 const escape = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const slug = text => text.toLowerCase().replace(/[^\p{L}\p{N}_\- ]/gu, '').replaceAll(' ', '-');
 await fs.mkdir(out, { recursive: true });
 await fs.cp(path.join(source, 'images'), path.join(out, 'images'), { recursive: true });
+// Copy guide-root artwork referenced by Markdown (including the Atlas).
+for (const file of await fs.readdir(source)) {
+  if (/\.(svg|png|gif|webp)$/i.test(file)) {
+    await fs.copyFile(path.join(source, file), path.join(out, file));
+  }
+}
 await fs.copyFile(path.join(here, 'style.css'), path.join(out, 'style.css'));
 await fs.copyFile(path.join(here, 'search.js'), path.join(out, 'search.js'));
 const search = [];

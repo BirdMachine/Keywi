@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Diamond
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.MaterialTheme
@@ -93,6 +94,7 @@ enum class ToolbarGestureAction(
     val title: String,
 ) {
     NONE("Do nothing"),
+    TOOL_DECK("Open or close tool picker"),
     NEXT("Next view"),
     PREVIOUS("Previous view"),
     HOME("Home view"),
@@ -110,8 +112,30 @@ enum class ToolbarGesture(
     HOLD("Hold", ToolbarGestureAction.CONFIGURE),
 }
 
+enum class ToolDeckStyle(val title: String) {
+    FULL_DECK("Full deck"),
+    FLOATING_GRID("Floating grid"),
+    ANCHORED_LIST("Anchored list"),
+}
+
 object ToolbarViewPreferences {
-    private fun preferences(context: Context) = context.getSharedPreferences("toolbar_views", Context.MODE_PRIVATE)
+    internal const val PREFS = "toolbar_views"
+    private fun preferences(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun pickerStyle(context: Context): ToolDeckStyle =
+        runCatching {
+            ToolDeckStyle.valueOf(preferences(context).getString("picker_style", ToolDeckStyle.FULL_DECK.name)!!)
+        }.getOrDefault(ToolDeckStyle.FULL_DECK)
+
+    fun setPickerStyle(context: Context, style: ToolDeckStyle) {
+        preferences(context).edit().putString("picker_style", style.name).apply()
+    }
+
+    fun legacySingleTap(context: Context) = preferences(context).getBoolean("legacy_single_tap", false)
+
+    fun setLegacySingleTap(context: Context, enabled: Boolean) {
+        preferences(context).edit().putBoolean("legacy_single_tap", enabled).apply()
+    }
 
     fun invertScroll(context: Context) = preferences(context).getBoolean("invert_tool_scroll", false)
     fun setInvertScroll(context: Context, inverted: Boolean) { preferences(context).edit().putBoolean("invert_tool_scroll", inverted).apply() }
@@ -222,6 +246,10 @@ fun ToolbarCycler(
     onToggle: () -> Unit,
     onPage: (ToolbarPage) -> Unit,
     onOpenSettings: (() -> Unit)? = null,
+    availablePages: List<ToolbarPage>? = null,
+    pickerOpen: Boolean = false,
+    onTogglePicker: (() -> Unit)? = null,
+    onDismissPicker: () -> Unit = {},
 ) {
     val context = LocalContext.current
     var interactionRevision by remember { mutableIntStateOf(0) }
@@ -242,7 +270,7 @@ fun ToolbarCycler(
     }
     var iconRevision by remember { mutableIntStateOf(0) }
     DisposableEffect(context) {
-        val prefs = context.getSharedPreferences("toolbar_views", Context.MODE_PRIVATE)
+        val prefs = context.getSharedPreferences(ToolbarViewPreferences.PREFS, Context.MODE_PRIVATE)
         val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> iconRevision++ }
         prefs.registerOnSharedPreferenceChangeListener(listener)
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
@@ -261,22 +289,41 @@ fun ToolbarCycler(
             MaterialTheme.colorScheme.surface
         }
     val toolConfig = rememberToolPageConfig()
-    val visiblePages = toolConfig.visiblePages()
+    val visiblePages = availablePages ?: toolConfig.visiblePages()
+    val legacySingleTap = remember(iconRevision) { ToolbarViewPreferences.legacySingleTap(context) }
     val currentPage by rememberUpdatedState(page)
     val toggle by rememberUpdatedState(onToggle)
+    val togglePicker by rememberUpdatedState(onTogglePicker)
+    val dismissPicker by rememberUpdatedState(onDismissPicker)
+    val singleTap: () -> Unit = {
+        if (pickerOpen && togglePicker != null) togglePicker?.invoke()
+        else if (ToolbarViewPreferences.legacySingleTap(context) || togglePicker == null) toggle() else togglePicker?.invoke()
+    }
+    val performSingleTap by rememberUpdatedState(singleTap)
     val changePage by rememberUpdatedState(onPage)
     val openSettings by rememberUpdatedState(onOpenSettings)
     val performAction: (ToolbarGestureAction) -> Unit = { action ->
         when (action) {
             ToolbarGestureAction.NONE -> Unit
-            ToolbarGestureAction.NEXT -> changePage(toolConfig.next(currentPage, 1))
-            ToolbarGestureAction.PREVIOUS -> changePage(toolConfig.next(currentPage, -1))
+            ToolbarGestureAction.TOOL_DECK -> togglePicker?.invoke()
+            ToolbarGestureAction.NEXT -> changePage(nextToolbarPage(visiblePages, currentPage, 1))
+            ToolbarGestureAction.PREVIOUS -> changePage(nextToolbarPage(visiblePages, currentPage, -1))
             ToolbarGestureAction.HOME -> changePage(ToolbarViewPreferences.home(context).takeIf { it in visiblePages } ?: ToolbarPage.CHARACTERS)
-            ToolbarGestureAction.QUICK_SETTINGS -> changePage(ToolbarPage.QUICK_SETTINGS)
-            ToolbarGestureAction.OPEN_SETTINGS -> openSettings?.invoke() ?: openKeywiSettings(context)
+            ToolbarGestureAction.QUICK_SETTINGS -> {
+                if (ToolbarPage.QUICK_SETTINGS in visiblePages) changePage(ToolbarPage.QUICK_SETTINGS)
+            }
+            ToolbarGestureAction.OPEN_SETTINGS -> {
+                dismissPicker()
+                openSettings?.invoke() ?: openKeywiSettings(context)
+            }
             ToolbarGestureAction.CONFIGURE -> {
-                ToolbarControlsState.expanded = true
-                changePage(ToolbarPage.QUICK_SETTINGS)
+                if (ToolbarPage.QUICK_SETTINGS in visiblePages) {
+                    ToolbarControlsState.expanded = true
+                    changePage(ToolbarPage.QUICK_SETTINGS)
+                } else {
+                    dismissPicker()
+                    openSettings?.invoke() ?: openKeywiSettings(context)
+                }
             }
         }
     }
@@ -287,7 +334,7 @@ fun ToolbarCycler(
         remember(scope, timeout) {
             ToolbarTapSequence(scope, timeout) { count ->
                 when (count) {
-                    1 -> toggle()
+                    1 -> performSingleTap()
                     2 -> action(ToolbarViewPreferences.action(context, ToolbarGesture.DOUBLE_TAP))
                     3 -> action(ToolbarViewPreferences.action(context, ToolbarGesture.TRIPLE_TAP))
                 }
@@ -305,10 +352,10 @@ fun ToolbarCycler(
                 .width(54.dp)
                 .fillMaxHeight()
                 .semantics {
-                    contentDescription = "${page.title}, page ${(visiblePages.indexOf(page) + 1).coerceAtLeast(1)} of ${visiblePages.size}"
-                    onClick("Toggle suggestions") {
+                    contentDescription = if (pickerOpen) "Close tool picker" else "${page.title}, page ${(visiblePages.indexOf(page) + 1).coerceAtLeast(1)} of ${visiblePages.size}"
+                    onClick(if (pickerOpen) "Close tool picker" else if (legacySingleTap || togglePicker == null) "Toggle suggestions" else "Open tool picker") {
                         interactionRevision++
-                        toggle()
+                        performSingleTap()
                         true
                     }
                     onLongClick("Hold action") {
@@ -317,13 +364,15 @@ fun ToolbarCycler(
                         true
                     }
                     customActions =
-                        listOf(
+                        listOfNotNull(
+                            togglePicker?.let { open -> CustomAccessibilityAction(if (pickerOpen) "Close tool picker" else "Open tool picker") { open(); true } },
+                            CustomAccessibilityAction("Toggle suggestions") { toggle(); true },
                             CustomAccessibilityAction("Next view") {
-                                changePage(toolConfig.next(currentPage, 1))
+                                changePage(nextToolbarPage(visiblePages, currentPage, 1))
                                 true
                             },
                             CustomAccessibilityAction("Previous view") {
-                                changePage(toolConfig.next(currentPage, -1))
+                                changePage(nextToolbarPage(visiblePages, currentPage, -1))
                                 true
                             },
                             CustomAccessibilityAction("Home view") {
@@ -338,17 +387,16 @@ fun ToolbarCycler(
                                 action(ToolbarViewPreferences.action(context, ToolbarGesture.TRIPLE_TAP))
                                 true
                             },
-                            CustomAccessibilityAction("Quick Settings") {
-                                changePage(ToolbarPage.QUICK_SETTINGS)
+                            if (ToolbarPage.QUICK_SETTINGS in visiblePages) CustomAccessibilityAction("Quick Settings") {
+                                action(ToolbarGestureAction.QUICK_SETTINGS)
                                 true
-                            },
+                            } else null,
                             CustomAccessibilityAction("Configure toolbar controls") {
-                                ToolbarControlsState.expanded = true
-                                changePage(ToolbarPage.QUICK_SETTINGS)
+                                action(ToolbarGestureAction.CONFIGURE)
                                 true
                             },
                         )
-                }.pointerInput(taps, toolConfig) {
+                }.pointerInput(taps, visiblePages) {
                     detectTapGestures(
                         onPress = {
                             interactionRevision++
@@ -361,7 +409,7 @@ fun ToolbarCycler(
                             action(ToolbarViewPreferences.action(context, ToolbarGesture.HOLD))
                         },
                     )
-                }.pointerInput(taps, toolConfig) {
+                }.pointerInput(taps, visiblePages) {
                     var distance = 0f
                     detectVerticalDragGestures(
                         onDragStart = {
@@ -375,7 +423,7 @@ fun ToolbarCycler(
                         },
                         onDragCancel = { distance = 0f },
                         onDragEnd = {
-                            if (kotlin.math.abs(distance) > 12.dp.toPx()) changePage(toolConfig.next(currentPage, toolbarSwipeStep(distance, ToolbarViewPreferences.invertScroll(context))))
+                            if (kotlin.math.abs(distance) > 12.dp.toPx()) changePage(nextToolbarPage(visiblePages, currentPage, toolbarSwipeStep(distance, ToolbarViewPreferences.invertScroll(context))))
                             distance = 0f
                         },
                     )
@@ -397,7 +445,7 @@ fun ToolbarCycler(
                         (if (light) Color.Black else Color.White).copy(alpha = .35f))
                     .border(1.dp, if (interacting) flashColor else tint.copy(alpha = .55f), CircleShape),
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Outlined.Diamond, null, Modifier.size(21.dp), tint = tint) }
+            ) { Icon(if (pickerOpen) Icons.Outlined.Close else Icons.Outlined.Diamond, null, Modifier.size(21.dp), tint = tint) }
             Column(
                 modifier = Modifier.align(Alignment.CenterEnd).padding(end = 3.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -431,7 +479,8 @@ internal fun ToolbarControlsPanel(onDismiss: () -> Unit) {
     var actions by remember { mutableStateOf(ToolbarGesture.entries.associateWith { ToolbarViewPreferences.action(context, it) }) }
     Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Toolbar controls", style = MaterialTheme.typography.titleMedium)
-                Text("Tap to toggle suggestions. Swipe up or down to change views. Scroll suggestions left or right.")
+                Text("Tap the diamond to reveal tools. Swipe up or down to change views. Scroll suggestions left or right.")
+                ToolDeckPreferencesSection()
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Invert tool scroll", Modifier.weight(1f))
                     Switch(checked = inverted, onCheckedChange = {
@@ -476,6 +525,37 @@ internal fun ToolbarControlsPanel(onDismiss: () -> Unit) {
                 )
         TextButton(onClick = onDismiss) { Text("Done") }
     }
+}
+
+@Composable
+internal fun ToolDeckPreferencesSection() {
+    val context = LocalContext.current
+    var style by remember { mutableStateOf(ToolbarViewPreferences.pickerStyle(context)) }
+    var legacy by remember { mutableStateOf(ToolbarViewPreferences.legacySingleTap(context)) }
+    ToolbarChoice(
+        title = "Tool picker style",
+        selected = style.title,
+        choices = ToolDeckStyle.entries.map { it.title },
+        onSelect = { index ->
+            style = ToolDeckStyle.entries[index]
+            ToolbarViewPreferences.setPickerStyle(context, style)
+        },
+    )
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Legacy single tap: toggle suggestions", Modifier.weight(1f))
+        Switch(
+            checked = legacy,
+            onCheckedChange = {
+                legacy = it
+                ToolbarViewPreferences.setLegacySingleTap(context, it)
+            },
+            modifier = Modifier.semantics { contentDescription = "Legacy single tap" },
+        )
+    }
+    if (legacy) Text(
+        "Assign Open or close tool picker to double tap, triple tap or hold to keep fast access.",
+        style = MaterialTheme.typography.bodySmall,
+    )
 }
 
 @Composable
