@@ -41,7 +41,7 @@ object ActionSoundEngine {
         }
         if (!config.enabled && event == SoundEvent.KEY && phase == SoundTrigger.PRESS) {
             (context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager)
-                .playSoundEffect(android.media.AudioManager.FX_KEY_CLICK, .1f)
+                .playSoundEffect(android.media.AudioManager.FX_KEY_CLICK, effectiveKeySoundVolume(context, .1f))
             return
         }
         if (!config.enabled || (event == SoundEvent.KEY && phase != config.trigger)) return
@@ -114,7 +114,8 @@ object ActionSoundEngine {
                             ).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                             .build(),
                     )
-                    player.setVolume(config.volume.coerceIn(0f, 1f), config.volume.coerceIn(0f, 1f))
+                    val volume = effectiveKeySoundVolume(context, config.volume)
+                    player.setVolume(volume, volume)
                     player.setDataSource(context.applicationContext, uri)
                     player.setOnCompletionListener { release(it) }
                     player.setOnErrorListener { p, _, _ ->
@@ -188,3 +189,7 @@ object ActionSoundEngine {
         return file
     }
 }
+
+internal fun effectiveKeySoundVolume(context: Context, shared: Float): Float =
+    (com.dessalines.thumbkey.backup.DeviceProfile(context).override(com.dessalines.thumbkey.backup.DeviceSetting.AUDIO)
+        ?.let { it / 100f } ?: shared).coerceIn(0f, 1f)

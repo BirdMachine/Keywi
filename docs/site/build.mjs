@@ -19,6 +19,7 @@ const pages = [
   ['boards-and-keys.md', 'Boards & key assignments', '▦'],
   ['typing-and-clipboard.md', 'Typing & clipboard', '⌘'],
   ['power-backup-diagnostics.md', 'Power, backup & diagnostics', '⚙'],
+  ['backup-sync.md', 'Backup & Sync', '☁'],
   ['troubleshooting.md', 'Troubleshooting', '?'],
   ['screenshots.md', 'Screenshot gallery', '▧'],
   ['maintaining-the-guide.md', 'Maintainer notes', '↗'],

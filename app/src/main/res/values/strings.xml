@@ -102,7 +102,8 @@
     <string name="restore_database_warning">Warning: This will clear out your current database</string>
     <string name="database_backed_up">Database Backed up.</string>
     <string name="database_operation_failed">Operation failed: %1$s</string>
-    <string name="backup_and_restore">Backup and restore</string>
+    <string name="legacy_database_backups">Legacy database backups</string>
+    <string name="backup_and_restore">Backup &amp; Sync</string>
     <string name="modify_keys">Modify keys</string>
     <string name="key_modification_placeholder">Enter YAML</string>
     <string name="how_to_modify_keys">How to modify keys</string>
@@ -245,9 +246,9 @@
     <string name="settings_entry_power">Power options</string>
     <string name="settings_entry_power_summary">Balance motion, effects and refresh rate against battery use</string>
     <string name="settings_entry_power_keywords">battery performance conserved restricted unbridled desperate</string>
-    <string name="settings_entry_backup">Backup and restore</string>
-    <string name="settings_entry_backup_summary">Import or export the settings database; themes and media are exported separately</string>
-    <string name="settings_entry_backup_keywords">backups data recovery export import</string>
+    <string name="settings_entry_backup">Backup &amp; Sync</string>
+    <string name="settings_entry_backup_summary">Portable configuration exports, recovery snapshots, optional cloud sync and legacy database backups</string>
+    <string name="settings_entry_backup_keywords">backups data recovery export import cloud nest google drive sync</string>
     <string name="settings_entry_diagnostics">Debug &amp; diagnostics</string>
     <string name="settings_entry_diagnostics_summary">Logs, crash reports, process exits and performance details</string>
     <string name="settings_entry_diagnostics_keywords">debugging troubleshooting</string>

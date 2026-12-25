@@ -18,9 +18,13 @@ These are Keywi's own modes. Android's system battery settings can impose additi
 
 ## What a backup includes
 
+See [Backup & Sync](backup-sync.md) for portable configuration files, optional
+Drive synchronization, device overrides and recovery history. The controls
+below are the legacy database-only format.
+
 <img src="images/backup-restore.png" width="360" alt="Backup database, Restore database and Reset to defaults controls" />
 
-**Settings → Backup and restore → Backup database** exports the Room database through Android's file picker. **Restore database** replaces the current database; the screen explicitly warns that existing database content will be cleared.
+**Settings → Backup & Sync → Legacy database backups → Backup database** exports the Room database through Android's file picker. **Restore database** replaces the current database; the screen explicitly warns that existing database content will be cleared.
 
 This is **not a complete app backup**. It exports the app-settings database; clipboard contents live in a separate database and are not included. Gem-cut selection, custom boards, theme documents/assets and other preference-backed controls also live outside that export. Android's personal dictionary is separate too.
 
