@@ -7,7 +7,6 @@ import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -62,7 +61,7 @@ import com.dessalines.thumbkey.ui.components.keyboard.MachineCutSkeleton
 import com.dessalines.thumbkey.ui.components.keyboard.PaletteSearchCapture
 import com.dessalines.thumbkey.ui.components.keyboard.SuggestionBarV2
 import com.dessalines.thumbkey.ui.components.keyboard.ToolbarBorderPreferences
-import com.dessalines.thumbkey.ui.components.keyboard.ToolbarLayoutPreferences
+import com.dessalines.thumbkey.ui.components.keyboard.ToolbarKeyboardGap
 import com.dessalines.thumbkey.ui.components.keyboard.ToolbarPage
 import com.dessalines.thumbkey.ui.components.keyboard.ToolbarThemePreferences
 import com.dessalines.thumbkey.ui.theme.ThumbkeyTheme
@@ -192,8 +191,7 @@ class ComposeKeyboardView(
                                     }
                                 }
                             }
-                            val gap = ToolbarLayoutPreferences.loadKeyboardGap(ctx)
-                            if (gap > 0f) Spacer(Modifier.height(gap.dp))
+                            ToolbarKeyboardGap(ctx)
                         }
 
                         Box(Modifier.fillMaxWidth().clipToBounds().zIndex(0f)) {
