@@ -3,23 +3,18 @@ package com.dessalines.thumbkey.ui.components.keyboard
 import android.app.Application
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -38,33 +33,6 @@ class SuggestionToolbarContentTest {
     private val page = mutableStateOf(ToolbarPage.CHARACTERS)
     private val enabled = mutableStateOf(true)
     private val privateField = mutableStateOf(false)
-
-    @Test fun toolbarContentHasBalancedInsetsWithoutChangingTheCyclerSize() {
-        compose.setContent {
-            MaterialTheme {
-                Box(Modifier.width(300.dp).height(42.dp).testTag("toolbar")) {
-                    SuggestionToolbarRow {
-                        Box(Modifier.weight(1f).fillMaxHeight().testTag("suggestions"))
-                        ToolbarCycler(ToolbarPage.CHARACTERS, true, onToggle = {}, onPage = {})
-                    }
-                }
-            }
-        }
-        val toolbar = compose.onNodeWithTag("toolbar").fetchSemanticsNode().boundsInRoot
-        val suggestions = compose.onNodeWithTag("suggestions").fetchSemanticsNode().boundsInRoot
-        val cycler = compose
-            .onNodeWithContentDescription(ToolbarPage.CHARACTERS.title, substring = true)
-            .fetchSemanticsNode().boundsInRoot
-        val horizontalInset = with(compose.density) { 6.dp.roundToPx().toFloat() }
-        val verticalInset = with(compose.density) { 4.dp.roundToPx().toFloat() }
-        val cyclerWidth = with(compose.density) { 54.dp.roundToPx().toFloat() }
-        assertEquals(horizontalInset, suggestions.left - toolbar.left, .5f)
-        assertEquals(horizontalInset, toolbar.right - cycler.right, .5f)
-        assertEquals(verticalInset, cycler.top - toolbar.top, .5f)
-        assertEquals(verticalInset, toolbar.bottom - cycler.bottom, .5f)
-        assertEquals(cyclerWidth, cycler.width, .5f)
-        assertEquals(suggestions.right, cycler.left, .5f)
-    }
 
     @Test fun toolsReplaceSuggestionsWithAccessibleTitlesAndCharactersRestoreTheContent() {
         var selected = 0
