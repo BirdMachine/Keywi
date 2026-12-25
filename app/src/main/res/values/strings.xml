@@ -261,6 +261,8 @@
     <string name="settings_entry_setup_summary">Enable Keywi and select it as your keyboard</string>
     <string name="settings_entry_setup_keywords">install activate default</string>
     <string name="settings_search">Search settings</string>
+    <string name="settings_layout_search">Search character layouts</string>
+    <string name="settings_layout_search_empty">No matching layouts</string>
     <string name="settings_search_hint">Try GIF, matrix, vibration…</string>
     <string name="settings_search_clear">Clear search</string>
     <string name="settings_search_empty">No matching settings. Try another word.</string>

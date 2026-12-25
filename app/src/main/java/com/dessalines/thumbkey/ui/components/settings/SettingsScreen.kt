@@ -50,7 +50,9 @@ import com.dessalines.thumbkey.utils.getVersionCode
 import com.dessalines.thumbkey.utils.keyboardLayoutsSetFromDbIndexString
 import com.dessalines.thumbkey.utils.openLink
 import com.dessalines.thumbkey.utils.updateLayouts
-import me.zhanghai.compose.preference.MultiSelectListPreference
+import com.dessalines.thumbkey.ui.components.common.SearchableMultiSelectListPreference
+import java.text.Normalizer
+import java.util.Locale
 import me.zhanghai.compose.preference.ProvidePreferenceTheme
 
 /** Home and its six directories share the same searchable catalog and existing controls. */
@@ -215,11 +217,18 @@ private fun DirectoryFeedbackPreference() {
 private fun CharacterLayoutsPreference(appSettingsViewModel: AppSettingsViewModel) {
     val settings by appSettingsViewModel.appSettings.observeAsState()
     val layouts = keyboardLayoutsSetFromDbIndexString(settings?.keyboardLayouts)
-    MultiSelectListPreference(
+    SearchableMultiSelectListPreference(
         modifier = gemPreferenceModifier(),
         value = layouts,
         values = KeyboardLayout.entries.sortedBy { it.keyboardDefinition.title },
         valueToText = { AnnotatedString(it.keyboardDefinition.title) },
+        searchPlaceholder = stringResource(R.string.settings_layout_search),
+        emptySearchText = stringResource(R.string.settings_layout_search_empty),
+        searchFilter = { _, label, query ->
+            fun fold(text: String) = Normalizer.normalize(text, Normalizer.Form.NFD)
+                .replace(Regex("\\p{M}+"), "").lowercase(Locale.ROOT)
+            fold(label).contains(fold(query.trim()))
+        },
         onValueChange = {
             val update = it.ifEmpty { keyboardLayoutsSetFromDbIndexString(DEFAULT_KEYBOARD_LAYOUT.toString()) }
             updateLayouts(appSettingsViewModel, update)
