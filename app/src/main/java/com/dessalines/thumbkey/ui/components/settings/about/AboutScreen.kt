@@ -22,6 +22,7 @@ import com.dessalines.thumbkey.ui.components.common.THUMBKEY_PATREON_URL
 import com.dessalines.thumbkey.ui.components.settings.GemNavigationPreference
 import com.dessalines.thumbkey.ui.components.settings.GemSettingsTopAppBar
 import com.dessalines.thumbkey.ui.components.settings.gemSectionModifier
+import com.dessalines.thumbkey.utils.buildInfoCaption
 import com.dessalines.thumbkey.utils.getVersionCode
 import com.dessalines.thumbkey.utils.openLink
 
@@ -46,7 +47,7 @@ fun AboutScreen(navController: NavController) {
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Column(gemSectionModifier(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("◇ KEYWI", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
-                Text("Build ${context.getVersionCode()}", style = MaterialTheme.typography.labelMedium)
+                Text(buildInfoCaption(context.getVersionCode()), style = MaterialTheme.typography.labelMedium)
                 Text(
                     "A colorful keyboard fork grown from Thumb-Key. Keywi's changes, releases and issue tracker live in its own repository.",
                 )
