@@ -6,11 +6,10 @@ import android.graphics.Typeface
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -21,9 +20,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,6 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -58,6 +55,8 @@ import kotlin.coroutines.coroutineContext
 
 private const val UNICODE_PAGE_SIZE = 120
 
+private enum class UnicodeFilterPicker { CATEGORY, BLOCK }
+
 /** The search query stays inside Keywi; insertion always bypasses palette search capture. */
 @Composable
 fun UnicodeLibraryTool(
@@ -74,8 +73,7 @@ fun UnicodeLibraryTool(
     var categoryId by rememberSaveable { mutableStateOf("symbols") }
     var initialBrowseCategory by rememberSaveable { mutableStateOf(true) }
     var block by rememberSaveable { mutableStateOf<String?>(null) }
-    var categoryMenu by remember { mutableStateOf(false) }
-    var blockMenu by remember { mutableStateOf(false) }
+    var filterPicker by remember { mutableStateOf<UnicodeFilterPicker?>(null) }
     var help by remember { mutableStateOf(false) }
     var detail by remember { mutableStateOf<UnicodeEntry?>(null) }
     val query = PaletteSearchCapture.query
@@ -119,9 +117,9 @@ fun UnicodeLibraryTool(
         hasMore = found.size > UNICODE_PAGE_SIZE
         results = found.take(UNICODE_PAGE_SIZE)
         searching = false
-        // scrollToItem can await the grid's first layout. Make the grid visible
-        // before waiting, and never wait for a grid on the empty-results branch.
-        if (results.isNotEmpty()) gridState.scrollToItem(0)
+        // A filter/detail subpage can temporarily remove the grid. Request a
+        // position for its next layout instead of awaiting that hidden grid.
+        if (results.isNotEmpty()) gridState.requestScrollToItem(0)
     }
     LaunchedEffect(results) {
         val checked = withContext(Dispatchers.Default) {
@@ -150,6 +148,23 @@ fun UnicodeLibraryTool(
         modifier = modifier.toolPageBackground().padding(horizontal = 8.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
+        // A focusable Popup or Dialog is another Android window. Inside an IME that can
+        // take the host editor's focus and hide the keyboard. All Unicode subpages
+        // stay in the same bounded Compose hierarchy, even on a short search layout.
+        val selectedDetail = detail
+        if (selectedDetail != null) {
+            UnicodeCharacterDetails(
+                entry = selectedDetail,
+                supported = support[selectedDetail.codePoint],
+                onInsert = { insert(selectedDetail); detail = null },
+                onClose = { detail = null },
+            )
+            return@Column
+        }
+        if (help) {
+            UnicodeGlyphHelp(results, support, onClose = { help = false })
+            return@Column
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
                 stringResource(R.string.unicode_library_title, catalog?.version ?: "…"),
@@ -158,7 +173,7 @@ fun UnicodeLibraryTool(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            TextButton(onClick = { PaletteSearchCapture.release(); help = true }) {
+            TextButton(onClick = { filterPicker = null; PaletteSearchCapture.release(); help = true }) {
                 Text(stringResource(R.string.unicode_library_help))
             }
             TextButton(onClick = ::close) { Text(stringResource(R.string.unicode_library_keyboard)) }
@@ -170,6 +185,7 @@ fun UnicodeLibraryTool(
                         categoryId = "all"
                         initialBrowseCategory = false
                     }
+                    filterPicker = null
                     PaletteSearchCapture.activate()
                 },
                 modifier = Modifier.weight(1f),
@@ -200,37 +216,72 @@ fun UnicodeLibraryTool(
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Box(Modifier.weight(1f)) {
-                TextButton(onClick = { categoryMenu = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        (UnicodeCategories.groups.firstOrNull { it.id == categoryId }?.label ?: "All") + " ▾",
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                DropdownMenu(categoryMenu, { categoryMenu = false }) {
-                    UnicodeCategories.groups.forEach { category ->
-                        DropdownMenuItem(
-                            text = { Text(category.label) },
-                            onClick = { categoryId = category.id; initialBrowseCategory = false; categoryMenu = false },
-                        )
+            val categoryLabel = UnicodeCategories.groups.firstOrNull { it.id == categoryId }?.label ?: "All"
+            TextButton(
+                onClick = {
+                    filterPicker = if (filterPicker == UnicodeFilterPicker.CATEGORY) null else UnicodeFilterPicker.CATEGORY
+                },
+                modifier = Modifier.weight(1f).testTag("unicode-category-toggle"),
+            ) {
+                Text(
+                    categoryLabel + if (filterPicker == UnicodeFilterPicker.CATEGORY) " ▴" else " ▾",
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            TextButton(
+                onClick = {
+                    filterPicker = if (filterPicker == UnicodeFilterPicker.BLOCK) null else UnicodeFilterPicker.BLOCK
+                },
+                modifier = Modifier.weight(1f).testTag("unicode-block-toggle"),
+            ) {
+                Text(
+                    (block ?: stringResource(R.string.unicode_library_all_blocks)) +
+                        if (filterPicker == UnicodeFilterPicker.BLOCK) " ▴" else " ▾",
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        // Replace the grid rather than opening a popup over it. The filter buttons
+        // remain visible for dismissal; the list scrolls only inside the IME.
+        when (filterPicker) {
+            UnicodeFilterPicker.CATEGORY -> {
+                LazyColumn(
+                    Modifier.weight(1f).fillMaxWidth().testTag("unicode-category-picker"),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    items(UnicodeCategories.groups, key = { it.id }) { category ->
+                        UnicodeFilterOption(category.label, category.id == categoryId) {
+                            categoryId = category.id
+                            initialBrowseCategory = false
+                            filterPicker = null
+                        }
                     }
                 }
+                return@Column
             }
-            Box(Modifier.weight(1f)) {
-                TextButton(onClick = { blockMenu = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text(block ?: stringResource(R.string.unicode_library_all_blocks), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                DropdownMenu(blockMenu, { blockMenu = false }, modifier = Modifier.heightIn(max = 280.dp)) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.unicode_library_all_blocks)) },
-                        onClick = { block = null; blockMenu = false },
-                    )
-                    catalog?.blocks.orEmpty().forEach { name ->
-                        DropdownMenuItem(text = { Text(name) }, onClick = { block = name; blockMenu = false })
+            UnicodeFilterPicker.BLOCK -> {
+                LazyColumn(
+                    Modifier.weight(1f).fillMaxWidth().testTag("unicode-block-picker"),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    item(key = "all") {
+                        UnicodeFilterOption(stringResource(R.string.unicode_library_all_blocks), block == null) {
+                            block = null
+                            filterPicker = null
+                        }
+                    }
+                    items(catalog?.blocks.orEmpty(), key = { it }) { name ->
+                        UnicodeFilterOption(name, name == block) {
+                            block = name
+                            filterPicker = null
+                        }
                     }
                 }
+                return@Column
             }
+            null -> Unit
         }
         when {
             loadFailed -> {
@@ -274,29 +325,46 @@ fun UnicodeLibraryTool(
             }
         }
     }
-    detail?.let { entry ->
-        AlertDialog(
-            onDismissRequest = { detail = null },
-            title = { Text(entry.displayName) },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.unicode_library_details, entry.codePointLabel, entry.name, entry.block, entry.category))
-                    if (entry.aliases.isNotEmpty()) Text(stringResource(R.string.unicode_library_aliases, entry.aliases.joinToString()))
-                    if (entry.isIntentionallyInvisible()) Text(stringResource(R.string.unicode_library_special))
-                    if (entry.category.startsWith("M")) Text(stringResource(R.string.unicode_library_mark))
-                    if (support[entry.codePoint] == false) Text(stringResource(R.string.unicode_library_missing))
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { insert(entry); detail = null }) {
-                    Text(stringResource(R.string.unicode_library_insert))
-                }
-            },
-            dismissButton = { TextButton(onClick = { detail = null }) { Text(stringResource(R.string.unicode_library_close)) } },
-        )
+}
+
+@Composable
+private fun UnicodeFilterOption(label: String, selected: Boolean, onClick: () -> Unit) {
+    ToolPageSurface(
+        onClick = onClick,
+        selected = selected,
+        modifier = Modifier.fillMaxWidth(),
+        designId = "unicode-filter:$label",
+    ) {
+        Text(label, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
     }
-    if (help) {
-        UnicodeGlyphHelp(results, support, onClose = { help = false })
+}
+
+@Composable
+private fun UnicodeCharacterDetails(
+    entry: UnicodeEntry,
+    supported: Boolean?,
+    onInsert: () -> Unit,
+    onClose: () -> Unit,
+) {
+    Column(
+        Modifier.fillMaxSize().testTag("unicode-character-details"),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(entry.displayName, style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.unicode_library_details, entry.codePointLabel, entry.name, entry.block, entry.category))
+            if (entry.aliases.isNotEmpty()) Text(stringResource(R.string.unicode_library_aliases, entry.aliases.joinToString()))
+            if (entry.isIntentionallyInvisible()) Text(stringResource(R.string.unicode_library_special))
+            if (entry.category.startsWith("M")) Text(stringResource(R.string.unicode_library_mark))
+            if (supported == false) Text(stringResource(R.string.unicode_library_missing))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = onClose) { Text(stringResource(R.string.unicode_library_close)) }
+            TextButton(onClick = onInsert) { Text(stringResource(R.string.unicode_library_insert)) }
+        }
     }
 }
 
@@ -351,33 +419,38 @@ private fun UnicodeGlyphHelp(entries: List<UnicodeEntry>, support: Map<Int, Bool
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }.onFailure { Toast.makeText(context, R.string.unicode_library_link_error, Toast.LENGTH_SHORT).show() }
     }
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { Text(stringResource(R.string.unicode_library_help_title)) },
-        text = {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item { Text(stringResource(R.string.unicode_library_help_body)) }
-                item {
-                    Text(
-                        if (checking) stringResource(R.string.unicode_library_support_checking)
-                        else stringResource(R.string.unicode_library_missing_count, missing.size, entries.size),
-                        style = MaterialTheme.typography.labelLarge,
-                    )
+    Column(
+        Modifier.fillMaxSize().testTag("unicode-glyph-help"),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        LazyColumn(
+            Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            item { Text(stringResource(R.string.unicode_library_help_title), style = MaterialTheme.typography.titleMedium) }
+            item { Text(stringResource(R.string.unicode_library_help_body)) }
+            item {
+                Text(
+                    if (checking) stringResource(R.string.unicode_library_support_checking)
+                    else stringResource(R.string.unicode_library_missing_count, missing.size, entries.size),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+            if (!checking && missing.isEmpty()) item { Text(stringResource(R.string.unicode_library_no_missing)) }
+            items(missing, key = { it.codePoint }) { entry ->
+                Text(stringResource(R.string.unicode_library_missing_item, entry.codePointLabel, entry.displayName))
+            }
+            item {
+                TextButton(onClick = { openFonts("https://fonts.google.com/noto/") }) {
+                    Text(stringResource(R.string.unicode_library_noto))
                 }
-                if (!checking && missing.isEmpty()) item { Text(stringResource(R.string.unicode_library_no_missing)) }
-                items(missing, key = { it.codePoint }) { entry ->
-                    Text(stringResource(R.string.unicode_library_missing_item, entry.codePointLabel, entry.displayName))
-                }
-                item {
-                    TextButton(onClick = { openFonts("https://fonts.google.com/noto/") }) {
-                        Text(stringResource(R.string.unicode_library_noto))
-                    }
-                    TextButton(onClick = { openFonts("https://notofonts.github.io/") }) {
-                        Text(stringResource(R.string.unicode_library_font_downloads))
-                    }
+                TextButton(onClick = { openFonts("https://notofonts.github.io/") }) {
+                    Text(stringResource(R.string.unicode_library_font_downloads))
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.unicode_library_close)) } },
-    )
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = onClose) { Text(stringResource(R.string.unicode_library_close)) }
+        }
+    }
 }
