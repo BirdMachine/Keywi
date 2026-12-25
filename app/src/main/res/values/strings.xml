@@ -232,7 +232,7 @@
     <string name="settings_entry_vibration_summary">Open keyboard tuning for vibration strength and duration</string>
     <string name="settings_entry_vibration_keywords">haptics vibrate feedback</string>
     <string name="settings_entry_tools">Tool pages &amp; palettes</string>
-    <string name="settings_entry_tools_summary">Manage tool pages, formatting, kaomoji and snippets</string>
+    <string name="settings_entry_tools_summary">Manage tool pages, formatting, kaomoji, Unicode and snippets</string>
     <string name="settings_entry_tools_keywords">advanced characters toolbar home emoji unicode</string>
     <string name="settings_entry_tasker">Tasker theme updates</string>
     <string name="settings_entry_tasker_summary">Let tasks change backgrounds, gradients and border colors</string>
@@ -262,6 +262,8 @@
     <string name="settings_entry_setup_summary">Enable Keywi and select it as your keyboard</string>
     <string name="settings_entry_setup_keywords">install activate default</string>
     <string name="settings_search">Search settings</string>
+    <string name="settings_layout_search">Search character layouts</string>
+    <string name="settings_layout_search_empty">No matching layouts</string>
     <string name="settings_search_hint">Try GIF, matrix, vibration…</string>
     <string name="settings_search_clear">Clear search</string>
     <string name="settings_search_empty">No matching settings. Try another word.</string>

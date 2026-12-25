@@ -6,6 +6,9 @@ import com.dessalines.thumbkey.db.AppDB
 import com.dessalines.thumbkey.ui.components.keyboard.KeywiPowerMode
 import com.dessalines.thumbkey.ui.components.keyboard.KeywiPowerPreferences
 import com.dessalines.thumbkey.ui.components.keyboard.ToolDeckStyle
+import com.dessalines.thumbkey.ui.components.keyboard.ToolPageConfig
+import com.dessalines.thumbkey.ui.components.keyboard.ToolPagePreferences
+import com.dessalines.thumbkey.ui.components.keyboard.ToolbarPage
 import com.dessalines.thumbkey.ui.components.keyboard.ToolbarViewPreferences
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonPrimitive
@@ -99,6 +102,13 @@ class LocalConfigurationTest {
         val categories = setOf(SyncCategory.TOOLS)
         ToolbarViewPreferences.setPickerStyle(context, ToolDeckStyle.ANCHORED_LIST)
         ToolbarViewPreferences.setLegacySingleTap(context, true)
+        ToolPagePreferences.save(
+            context,
+            ToolPageConfig(
+                pages = listOf("UNICODE", "CHARACTERS", "FORMATTING", "QUICK_SETTINGS", "KAOMOJI", "SNIPPETS"),
+                hiddenPages = setOf("SNIPPETS", "KAOMOJI"),
+            ),
+        )
         val saved = local.capture(categories)
         assertEquals(JsonPrimitive("ANCHORED_LIST"), saved.records["TOOLS/prefs/toolbar_views/picker_style"]?.value)
         assertEquals(JsonPrimitive(true), saved.records["TOOLS/prefs/toolbar_views/legacy_single_tap"]?.value)
@@ -107,9 +117,14 @@ class LocalConfigurationTest {
         val restored = BackupArchive.read(buffer.toByteArray().inputStream(), local::cache)
         ToolbarViewPreferences.setPickerStyle(context, ToolDeckStyle.FULL_DECK)
         ToolbarViewPreferences.setLegacySingleTap(context, false)
+        ToolPagePreferences.save(context, ToolPageConfig())
         local.apply(restored, local.capture(categories))
         assertEquals(ToolDeckStyle.ANCHORED_LIST, ToolbarViewPreferences.pickerStyle(context))
         assertTrue(ToolbarViewPreferences.legacySingleTap(context))
+        assertEquals(
+            listOf(ToolbarPage.UNICODE, ToolbarPage.CHARACTERS, ToolbarPage.FORMATTING, ToolbarPage.QUICK_SETTINGS),
+            ToolPagePreferences.load(context).visiblePages(),
+        )
     }
 
     @Test
