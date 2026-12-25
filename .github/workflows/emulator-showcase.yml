@@ -8,6 +8,12 @@ on:
       - scripts/capture-keywi-showcase.py
       - .github/workflows/emulator-showcase.yml
       - .github/actions/setup-android-emulator/**
+  pull_request:
+    branches: [Dev, main]
+    paths:
+      - scripts/capture-keywi-showcase.py
+      - .github/workflows/emulator-showcase.yml
+      - .github/actions/setup-android-emulator/**
   workflow_dispatch:
 
 permissions:
@@ -32,7 +38,9 @@ jobs:
       - name: Prepare Android emulator build
         uses: ./.github/actions/setup-android-emulator
       - name: Build Keywi
-        run: ./gradlew assembleDebug
+        run: |
+          ./gradlew assembleDebug
+          ./gradlew --stop
       - name: Capture real keyboard
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -41,8 +49,22 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: python3 scripts/capture-keywi-showcase.py
+          ram-size: 2048M
+          cores: 2
+          emulator-options: -no-window -gpu swangle -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
+          script: |
+            mkdir -p showcase
+            adb logcat -v threadtime > showcase/live-logcat.txt &
+            python3 scripts/capture-keywi-showcase.py
+      - name: Retain emulator host diagnostics
+        if: always()
+        run: |
+          mkdir -p showcase
+          free -m > showcase/runner-memory.txt
+          sudo dmesg --ctime | tail -100 > showcase/runner-kernel.txt
+          if [ -d /tmp/android-runner ]; then
+            find /tmp/android-runner -maxdepth 1 -type f -name 'emu-crash*' -exec cp {} showcase/ \;
+          fi
       - name: Upload captures and verification
         if: always()
         uses: actions/upload-artifact@v6
