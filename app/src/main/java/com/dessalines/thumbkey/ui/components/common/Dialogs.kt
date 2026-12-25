@@ -40,7 +40,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.dessalines.thumbkey.ui.components.settings.GemButton
+import com.dessalines.thumbkey.utils.buildInfoCaption
 import com.dessalines.thumbkey.utils.openLink
+import java.util.Locale
 import dev.jeziellago.compose.markdowntext.MarkdownText
 
 const val KEYWI_GITHUB_URL = "https://github.com/BirdMachine/Keywi"
@@ -107,7 +109,7 @@ fun SettingsNoticeBanners(
     }
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        NoticeBanner("Welcome to Keywi", "Build $versionCode · tap for what's changed", Icons.Outlined.Diamond) { openNotice = "welcome" }
+        NoticeBanner("Welcome to Keywi", "${buildInfoCaption(versionCode)} · tap for what's changed", Icons.Outlined.Diamond) { openNotice = "welcome" }
         NoticeBanner(
             "Android installation policy",
             "Google verification notice · tap to read in full",
@@ -128,7 +130,7 @@ fun SettingsNoticeBanners(
                 }
             NoticeOverlay(
                 "Welcome to Keywi",
-                "BUILD $versionCode · WHAT'S NEW",
+                "${buildInfoCaption(versionCode).uppercase(Locale.ROOT)} · WHAT'S NEW",
                 Icons.Outlined.Diamond,
                 notes + "\n\n" + UPSTREAM_MARKDOWN,
                 ::closeNotice,

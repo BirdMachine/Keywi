@@ -1,4 +1,8 @@
+import org.gradle.api.provider.ValueSource
+import org.gradle.api.provider.ValueSourceParameters
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 plugins {
     id("com.android.application")
@@ -20,6 +24,23 @@ val keywiDebugKeyAlias = providers.environmentVariable("KEYWI_DEBUG_KEY_ALIAS").
 val keywiDebugKeyPassword = providers.environmentVariable("KEYWI_DEBUG_KEY_PASSWORD").orNull
 val keywiCiVersionCode = providers.environmentVariable("KEYWI_VERSION_CODE").orNull?.toIntOrNull()
 
+// A ValueSource evaluated for configuration-cache validation keeps today's UTC date
+// fresh even when a developer rebuilds with a cached Gradle configuration.
+abstract class KeywiUtcBuildDate : ValueSource<String, ValueSourceParameters.None> {
+    override fun obtain(): String = LocalDate.now(ZoneOffset.UTC).toString()
+}
+
+val keywiBuildDate = providers.of(KeywiUtcBuildDate::class.java) {}.get()
+val keywiSourceCommit =
+    runCatching {
+        providers.exec {
+            workingDir(rootDir)
+            commandLine("git", "rev-parse", "HEAD")
+            isIgnoreExitValue = true
+        }.standardOutput.asText.get().trim()
+    }.getOrNull()?.takeIf { it.matches(Regex("[0-9a-f]{40}")) } ?: "unknown"
+
+
 // PR builds follow their target branch; local and feature-branch builds are development builds.
 val keywiCiBranch = providers.environmentVariable("GITHUB_BASE_REF").orNull?.takeIf { it.isNotBlank() }
     ?: providers.environmentVariable("GITHUB_REF_NAME").orNull
@@ -39,6 +60,8 @@ android {
         targetSdk = 37
         versionCode = keywiCiVersionCode ?: 186
         versionName = "5.1.16-keywi.1"
+        buildConfigField("String", "KEYWI_BUILD_DATE", "\"$keywiBuildDate\"")
+        buildConfigField("String", "KEYWI_SOURCE_COMMIT", "\"$keywiSourceCommit\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
