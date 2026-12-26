@@ -27,6 +27,7 @@ import com.dessalines.thumbkey.db.ClipboardDB
 import com.dessalines.thumbkey.db.ClipboardRepository
 import com.dessalines.thumbkey.diagnostics.KeywiDiagnostics
 import com.dessalines.thumbkey.ui.components.keyboard.ToolPageSettingsDestination
+import com.dessalines.thumbkey.ui.components.keyboard.StarterThemePreferences
 import com.dessalines.thumbkey.ui.components.settings.advancedinput.ToolPageManagerScreen
 import com.dessalines.thumbkey.ui.components.settings.GemSettingsTheme
 import com.dessalines.thumbkey.ui.components.settings.SettingsScreen
@@ -85,7 +86,7 @@ class MainActivity : AppCompatActivity() {
             val selectedName = Settings.Secure.getString(ctx.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
             val thumbkeySelected = imeNames.contains(selectedName)
             val startDestination by remember {
-                mutableStateOf(if (!thumbkeyEnabled) "setup" else intent.extras?.getString("startRoute") ?: "settings")
+                mutableStateOf(if (!thumbkeyEnabled || StarterThemePreferences.pending(ctx)) "setup" else intent.extras?.getString("startRoute") ?: "settings")
             }
 
             ThumbkeyTheme(settings = settings) {

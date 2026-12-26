@@ -63,7 +63,7 @@ object ThemeAssetStore {
             }
         val assets = File(directory(context, destinationId), "assets").apply { check(mkdirs() || isDirectory) }
         val suffix =
-            (extension ?: sourceUri.lastPathSegment?.substringAfterLast('.', "") ?: "")
+            (extension ?: PrismTideBackdrop.extension(sourceUri) ?: sourceUri.lastPathSegment?.substringAfterLast('.', "") ?: "")
                 .lowercase()
                 .takeIf { it.matches(Regex("[a-z0-9]{1,8}")) } ?: "bin"
         if (sourceUri.scheme == "file") {
@@ -92,6 +92,11 @@ object ThemeAssetStore {
                             },
                         ) { "Asset is outside Keywi storage; select it with the file picker" }
                         file.inputStream()
+                    }
+
+                    "android.resource" -> {
+                        require(PrismTideBackdrop.isPackagedUri(sourceUri)) { "Unsupported packaged theme asset" }
+                        PrismTideBackdrop.open(context, sourceUri)
                     }
 
                     "content" -> {
@@ -176,6 +181,8 @@ object ThemeAssetStore {
             val uri = Uri.parse(resolve(context, id, reference))
             if (uri.scheme == "file") {
                 File(requireNotNull(uri.path)).isFile
+            } else if (PrismTideBackdrop.isPackagedUri(uri)) {
+                PrismTideBackdrop.open(context, uri).use { true }
             } else if (uri.scheme == "content") {
                 context.contentResolver.openInputStream(uri)?.use { true } ?: false
             } else {

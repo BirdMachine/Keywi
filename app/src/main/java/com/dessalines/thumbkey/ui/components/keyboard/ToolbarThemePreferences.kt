@@ -22,6 +22,7 @@ private const val KEY_BORDER_COLOR = "border_color"
 
 object ToolbarThemePreferences {
     fun load(context: Context): BackdropThemeState {
+        PrismTideBackdrop.initializeIfFresh(context)
         val prefs = context.getSharedPreferences(TOOLBAR_PREFS_NAME, Context.MODE_PRIVATE)
         if (!prefs.getBoolean(KEY_MIGRATED, false)) {
             val legacy = BackdropThemePreferences.load(context)

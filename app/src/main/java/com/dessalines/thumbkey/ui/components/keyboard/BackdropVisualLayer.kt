@@ -24,7 +24,12 @@ private fun decodeModernBackdrop(
     context: Context,
     uri: Uri,
 ): Drawable {
-    val source = ImageDecoder.createSource(context.contentResolver, uri)
+    val source =
+        if (PrismTideBackdrop.isPackagedUri(uri)) {
+            ImageDecoder.createSource(context.resources, requireNotNull(PrismTideBackdrop.resourceId(uri)))
+        } else {
+            ImageDecoder.createSource(context.contentResolver, uri)
+        }
     return ImageDecoder.decodeDrawable(source).also { drawable ->
         if (drawable is AnimatedImageDrawable) {
             drawable.repeatCount = AnimatedImageDrawable.REPEAT_INFINITE
@@ -68,6 +73,13 @@ fun BackdropVisualLayer(
                         null
                     }
                 }
+
+            // Older Android versions or a decoder failure retain the original Birdie
+            // gradient rather than a blank keyboard. Imported media keeps its existing behavior.
+            if (uri != null && PrismTideBackdrop.isPackagedUri(uri) && decodedDrawable == null) {
+                Box(modifier.fillMaxSize().alpha(state.opacity).keyboardGradientBackground(state.toBackdrop()))
+                return
+            }
 
             DisposableEffect(decodedDrawable) {
                 onDispose { if (Build.VERSION.SDK_INT >= 28) (decodedDrawable as? AnimatedImageDrawable)?.stop() }

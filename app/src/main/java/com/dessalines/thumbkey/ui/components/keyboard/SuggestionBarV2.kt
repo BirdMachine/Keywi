@@ -359,7 +359,7 @@ private fun SuggestionLozengeSlot(
                             if (isCurrentWord) {
                                 theme.currentWordHighlightColor ?: newWordHighlightColor
                             } else {
-                                MaterialTheme.colorScheme.onSurface.copy(
+                                (KeyThemePreferences.current.glyphColor ?: MaterialTheme.colorScheme.onSurface).copy(
                                     alpha = if (isBest) 1f else 0.88f,
                                 )
                             },
@@ -388,6 +388,7 @@ private fun GemToolbarAction(
             Text(
                 label,
                 maxLines = 1,
+                color = if (KeywiPowerPreferences.advancedThemingEnabled) KeyThemePreferences.current.glyphColor ?: MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
