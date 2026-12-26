@@ -90,7 +90,6 @@ import com.dessalines.thumbkey.utils.TAG
 import com.dessalines.thumbkey.utils.getAutoKeyWidth
 import com.dessalines.thumbkey.utils.getKeyboardMode
 import com.dessalines.thumbkey.utils.getModifiedKeyboardDefinition
-import com.dessalines.thumbkey.utils.keyboardPositionToAlignment
 import com.dessalines.thumbkey.utils.toBool
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -739,212 +738,192 @@ fun KeyboardScreen(
             }
         }
 
-        val gradientCanvasWidth =
-            keyboard.arr.maxOfOrNull { row -> row.sumOf { key -> (key.widthMultiplier * keyWidth).toDouble() }.toFloat() } ?: keyWidth
-        val gradientCanvasHeight = keyboard.arr.size * keyHeight
-        val keyRectangles =
-            keyCanvasRects(
-                keyboard.arr.map { row -> row.map { it.widthMultiplier * keyWidth } },
-                List(keyboard.arr.size) { keyHeight },
-                padding = keyPadding.toFloat(),
-            )
         val keyTheme = KeyThemePreferences.current
         val keyGradient = if (keywiEnabled && keyTheme.surfaceStyle == KeySurfaceStyle.GRADIENT) keyTheme.surfaceGradient else null
+        val rowWidthMultipliers = keyboard.arr.map { row -> row.map { it.widthMultiplier.toFloat() } }
 
-        val drawKeyboard = @Composable { alignment: Alignment, drawBackdrop: Boolean, positionPaddingValue: Int ->
+        val drawKeyboard = @Composable { fittedLegendWidth: Int, positionPaddingValue: Int ->
+            val fittedLegendHeight = if (nonSquareKeys) legendHeight else fittedLegendWidth
+            val keyWidth = fittedLegendWidth.toFloat()
+            val keyHeight = fittedLegendHeight.toFloat()
+            val cornerRadius = (keyRadius / 100.0f) * ((keyWidth + keyHeight) / 4.0f)
+            val gradientCanvasWidth =
+                rowWidthMultipliers.maxOfOrNull { row -> row.sumOf { (it * keyWidth).toDouble() }.toFloat() } ?: keyWidth
+            val gradientCanvasHeight = keyboard.arr.size * keyHeight
+            val keyRectangles =
+                keyCanvasRects(
+                    rowWidthMultipliers.map { row -> row.map { it * keyWidth } },
+                    List(keyboard.arr.size) { keyHeight },
+                    padding = keyPadding.toFloat(),
+                )
             val modifierPositionPadding =
-                if (positionPaddingValue >
-                    0
-                ) {
+                if (positionPaddingValue > 0) {
                     Modifier.padding(start = positionPaddingValue.dp)
                 } else {
                     Modifier.padding(end = -positionPaddingValue.dp)
                 }
-            Box(
-                contentAlignment = alignment,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .then(
-                            if (drawBackdrop) Modifier.keyboardGradientBackground(backdropGradient) else Modifier,
-                        ).then(
-                            if (!ignoreBottomPadding) Modifier.safeDrawingPadding() else Modifier,
-                        ).padding(bottom = pushupSizeDp),
-            ) {
-                if (drawBackdrop) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .align(
-                                    Alignment.TopCenter,
-                                ).fillMaxWidth()
-                                .height(1.dp)
-                                .background(color = MaterialTheme.colorScheme.surfaceVariant),
-                    )
-                }
-                Column(modifier = modifierPositionPadding) {
-                    keyboard.arr.forEachIndexed { i, row ->
-                        Row {
-                            row.forEachIndexed { j, key ->
-                                val gradientOffsetX =
-                                    row
-                                        .take(j)
-                                        .sumOf { previousKey ->
-                                            (previousKey.widthMultiplier * keyWidth).toDouble()
-                                        }.toFloat()
-                                val gradientOffsetY = i * keyHeight
-                                Column {
-                                    val ghostKey =
-                                        if (ghostKeysEnabled && activeBoard == null) {
-                                            when (mode) {
-                                                KeyboardMode.MAIN, KeyboardMode.SHIFTED, KeyboardMode.CTRLED, KeyboardMode.ALTED -> {
-                                                    keyboardDefinition.modes.numeric
-                                                }
+            Column(modifier = modifierPositionPadding) {
+                keyboard.arr.forEachIndexed { i, row ->
+                    Row {
+                        row.forEachIndexed { j, key ->
+                            val gradientOffsetX =
+                                row
+                                    .take(j)
+                                    .sumOf { previousKey ->
+                                        (previousKey.widthMultiplier * keyWidth).toDouble()
+                                    }.toFloat()
+                            val gradientOffsetY = i * keyHeight
+                            Column {
+                                val ghostKey =
+                                    if (ghostKeysEnabled && activeBoard == null) {
+                                        when (mode) {
+                                            KeyboardMode.MAIN, KeyboardMode.SHIFTED, KeyboardMode.CTRLED, KeyboardMode.ALTED -> {
+                                                keyboardDefinition.modes.numeric
+                                            }
 
-                                                else -> {
-                                                    null
+                                            else -> {
+                                                null
+                                            }
+                                        }?.arr?.getOrNull(i)?.getOrNull(j)
+                                    } else {
+                                        null
+                                    }
+                                KeyboardKey(
+                                    key = key,
+                                    effectKeyId = "key${i}_$j",
+                                    ghostKey = ghostKey,
+                                    lastAction = lastAction,
+                                    legendHeight = fittedLegendHeight,
+                                    legendWidth = fittedLegendWidth,
+                                    keyHeight = keyHeight,
+                                    keyWidth = keyWidth,
+                                    keyPadding = keyPadding,
+                                    keyBorderWidth = keyBorderWidthFloat,
+                                    keyRadius = cornerRadius,
+                                    autoCapitalize = autoCapitalize,
+                                    keyboardSettings = keyboardDefinition.settings,
+                                    spacebarMultiTaps = spacebarMultiTaps,
+                                    vibrateOnTap = vibrateOnTap,
+                                    vibrateOnSlide = vibrateOnSlide,
+                                    soundOnTap = soundOnTap,
+                                    hideLetters = hideLetters,
+                                    hideSymbols = hideSymbols,
+                                    hideSwipeHints = activeBoard?.showHints == false,
+                                    capsLock = capsLock,
+                                    animationSpeed = settings?.animationSpeed ?: DEFAULT_ANIMATION_SPEED,
+                                    animationHelperSpeed = settings?.animationHelperSpeed ?: DEFAULT_ANIMATION_HELPER_SPEED,
+                                    minSwipeLength = settings?.minSwipeLength ?: DEFAULT_MIN_SWIPE_LENGTH,
+                                    slideSensitivity = settings?.slideSensitivity ?: DEFAULT_SLIDE_SENSITIVITY,
+                                    slideEnabled = slideEnabled,
+                                    slideCursorMovementMode = slideCursorMovementMode,
+                                    slideSpacebarDeadzoneEnabled = slideSpacebarDeadzoneEnabled,
+                                    slideBackspaceDeadzoneEnabled = slideBackspaceDeadzoneEnabled,
+                                    onToggleShiftMode = { enable ->
+                                        mode =
+                                            if (enable) {
+                                                KeyboardMode.SHIFTED
+                                            } else {
+                                                capsLock = false
+                                                KeyboardMode.MAIN
+                                            }
+                                    },
+                                    onToggleCtrlMode = { enable -> mode = if (enable) KeyboardMode.CTRLED else KeyboardMode.MAIN },
+                                    onToggleAltMode = { enable -> mode = if (enable) KeyboardMode.ALTED else KeyboardMode.MAIN },
+                                    onToggleNumericMode = { enable ->
+                                        mode =
+                                            if (enable) {
+                                                KeyboardMode.NUMERIC
+                                            } else {
+                                                capsLock = false
+                                                KeyboardMode.MAIN
+                                            }
+                                    },
+                                    onToggleEmojiMode = { enable -> mode = if (enable) KeyboardMode.EMOJI else KeyboardMode.KAOMOJI },
+                                    onToggleClipboardMode = { enable ->
+                                        mode = if (enable) KeyboardMode.CLIPBOARD else KeyboardMode.MAIN
+                                    },
+                                    onToggleCapsLock = {
+                                        capsLock = !capsLock
+                                        if (capsLock) mode = KeyboardMode.SHIFTED
+                                    },
+                                    onToggleHideLetters = onToggleHideLetters,
+                                    onKeyEvent = { action ->
+                                        boardEvent(action)
+                                        when (mode) {
+                                            KeyboardMode.CTRLED, KeyboardMode.ALTED -> {
+                                                if (action is KeyAction.SendEvent) {
+                                                    mode =
+                                                        KeyboardMode.MAIN
                                                 }
-                                            }?.arr?.getOrNull(i)?.getOrNull(j)
-                                        } else {
-                                            null
+                                            }
+
+                                            KeyboardMode.NUMERIC -> {
+                                                if (activeBoard == null &&
+                                                    switchToLettersAfterSpace &&
+                                                    action is KeyAction.CommitText &&
+                                                    action.text == " "
+                                                ) {
+                                                    capsLock = false
+                                                    mode = KeyboardMode.MAIN
+                                                }
+                                            }
+
+                                            else -> {}
                                         }
-                                    KeyboardKey(
-                                        key = key,
-                                        effectKeyId = "key${i}_$j",
-                                        ghostKey = ghostKey,
-                                        lastAction = lastAction,
-                                        legendHeight = legendHeight,
-                                        legendWidth = legendWidth,
-                                        keyHeight = keyHeight,
-                                        keyWidth = keyWidth,
-                                        keyPadding = keyPadding,
-                                        keyBorderWidth = keyBorderWidthFloat,
-                                        keyRadius = cornerRadius,
-                                        autoCapitalize = autoCapitalize,
-                                        keyboardSettings = keyboardDefinition.settings,
-                                        spacebarMultiTaps = spacebarMultiTaps,
-                                        vibrateOnTap = vibrateOnTap,
-                                        vibrateOnSlide = vibrateOnSlide,
-                                        soundOnTap = soundOnTap,
-                                        hideLetters = hideLetters,
-                                        hideSymbols = hideSymbols,
-                                        hideSwipeHints = activeBoard?.showHints == false,
-                                        capsLock = capsLock,
-                                        animationSpeed = settings?.animationSpeed ?: DEFAULT_ANIMATION_SPEED,
-                                        animationHelperSpeed = settings?.animationHelperSpeed ?: DEFAULT_ANIMATION_HELPER_SPEED,
-                                        minSwipeLength = settings?.minSwipeLength ?: DEFAULT_MIN_SWIPE_LENGTH,
-                                        slideSensitivity = settings?.slideSensitivity ?: DEFAULT_SLIDE_SENSITIVITY,
-                                        slideEnabled = slideEnabled,
-                                        slideCursorMovementMode = slideCursorMovementMode,
-                                        slideSpacebarDeadzoneEnabled = slideSpacebarDeadzoneEnabled,
-                                        slideBackspaceDeadzoneEnabled = slideBackspaceDeadzoneEnabled,
-                                        onToggleShiftMode = { enable ->
+                                    },
+                                    onAutoCapitalize = { enable ->
+                                        if (activeBoard == null && mode !==
+                                            KeyboardMode.NUMERIC
+                                        ) {
                                             mode =
                                                 if (enable) {
                                                     KeyboardMode.SHIFTED
-                                                } else {
-                                                    capsLock = false
+                                                } else if (!capsLock) {
                                                     KeyboardMode.MAIN
-                                                }
-                                        },
-                                        onToggleCtrlMode = { enable -> mode = if (enable) KeyboardMode.CTRLED else KeyboardMode.MAIN },
-                                        onToggleAltMode = { enable -> mode = if (enable) KeyboardMode.ALTED else KeyboardMode.MAIN },
-                                        onToggleNumericMode = { enable ->
-                                            mode =
-                                                if (enable) {
-                                                    KeyboardMode.NUMERIC
                                                 } else {
-                                                    capsLock = false
-                                                    KeyboardMode.MAIN
+                                                    mode
                                                 }
-                                        },
-                                        onToggleEmojiMode = { enable -> mode = if (enable) KeyboardMode.EMOJI else KeyboardMode.KAOMOJI },
-                                        onToggleClipboardMode = { enable ->
-                                            mode = if (enable) KeyboardMode.CLIPBOARD else KeyboardMode.MAIN
-                                        },
-                                        onToggleCapsLock = {
-                                            capsLock = !capsLock
-                                            if (capsLock) mode = KeyboardMode.SHIFTED
-                                        },
-                                        onToggleHideLetters = onToggleHideLetters,
-                                        onKeyEvent = { action ->
-                                            boardEvent(action)
-                                            when (mode) {
-                                                KeyboardMode.CTRLED, KeyboardMode.ALTED -> {
-                                                    if (action is KeyAction.SendEvent) {
-                                                        mode =
-                                                            KeyboardMode.MAIN
-                                                    }
-                                                }
+                                        }
+                                    },
+                                    onSwitchLanguage = {
+                                        onSwitchLanguage()
+                                        mode = KeyboardMode.MAIN
+                                    },
+                                    onChangePosition = onChangePosition,
+                                    oppositeCaseKey =
+                                        when (mode) {
+                                            KeyboardMode.MAIN -> keyboardDefinition.modes.shifted
+                                            KeyboardMode.SHIFTED -> keyboardDefinition.modes.main
+                                            else -> null
+                                        }?.arr?.getOrNull(i)?.getOrNull(j),
+                                    numericKey =
+                                        when (mode) {
+                                            KeyboardMode.MAIN, KeyboardMode.SHIFTED, KeyboardMode.CTRLED, KeyboardMode.ALTED -> {
+                                                keyboardDefinition.modes.numeric.arr
+                                                    .getOrNull(
+                                                        i,
+                                                    )?.getOrNull(j)
+                                            }
 
-                                                KeyboardMode.NUMERIC -> {
-                                                    if (activeBoard == null &&
-                                                        switchToLettersAfterSpace &&
-                                                        action is KeyAction.CommitText &&
-                                                        action.text == " "
-                                                    ) {
-                                                        capsLock = false
-                                                        mode = KeyboardMode.MAIN
-                                                    }
-                                                }
-
-                                                else -> {}
+                                            else -> {
+                                                null
                                             }
                                         },
-                                        onAutoCapitalize = { enable ->
-                                            if (activeBoard == null && mode !==
-                                                KeyboardMode.NUMERIC
-                                            ) {
-                                                mode =
-                                                    if (enable) {
-                                                        KeyboardMode.SHIFTED
-                                                    } else if (!capsLock) {
-                                                        KeyboardMode.MAIN
-                                                    } else {
-                                                        mode
-                                                    }
-                                            }
-                                        },
-                                        onSwitchLanguage = {
-                                            onSwitchLanguage()
-                                            mode = KeyboardMode.MAIN
-                                        },
-                                        onChangePosition = onChangePosition,
-                                        oppositeCaseKey =
-                                            when (mode) {
-                                                KeyboardMode.MAIN -> keyboardDefinition.modes.shifted
-                                                KeyboardMode.SHIFTED -> keyboardDefinition.modes.main
-                                                else -> null
-                                            }?.arr?.getOrNull(i)?.getOrNull(j),
-                                        numericKey =
-                                            when (mode) {
-                                                KeyboardMode.MAIN, KeyboardMode.SHIFTED, KeyboardMode.CTRLED, KeyboardMode.ALTED -> {
-                                                    keyboardDefinition.modes.numeric.arr
-                                                        .getOrNull(
-                                                            i,
-                                                        )?.getOrNull(j)
-                                                }
-
-                                                else -> {
-                                                    null
-                                                }
-                                            },
-                                        dragReturnEnabled = dragReturnEnabled,
-                                        circularDragEnabled = circularDragEnabled,
-                                        clockwiseDragAction = clockwiseDragAction,
-                                        counterclockwiseDragAction = counterclockwiseDragAction,
-                                        slideHoldEnabled = slideHoldEnabled,
-                                        keyGradient = keyGradient,
-                                        keyGradientCanvasWidth = gradientCanvasWidth,
-                                        keyGradientCanvasHeight = gradientCanvasHeight,
-                                        keyDesignId = "$i:$j",
-                                        keyDesignMode = mode,
-                                        keyRectangles = keyRectangles,
-                                        keySequenceIndex = keyboard.arr.take(i).sumOf { it.size } + j,
-                                        keyGradientOffsetX = gradientOffsetX,
-                                        keyGradientOffsetY = gradientOffsetY,
-                                    )
-                                }
+                                    dragReturnEnabled = dragReturnEnabled,
+                                    circularDragEnabled = circularDragEnabled,
+                                    clockwiseDragAction = clockwiseDragAction,
+                                    counterclockwiseDragAction = counterclockwiseDragAction,
+                                    slideHoldEnabled = slideHoldEnabled,
+                                    keyGradient = keyGradient,
+                                    keyGradientCanvasWidth = gradientCanvasWidth,
+                                    keyGradientCanvasHeight = gradientCanvasHeight,
+                                    keyDesignId = "$i:$j",
+                                    keyDesignMode = mode,
+                                    keyRectangles = keyRectangles,
+                                    keySequenceIndex = keyboard.arr.take(i).sumOf { it.size } + j,
+                                    keyGradientOffsetX = gradientOffsetX,
+                                    keyGradientOffsetY = gradientOffsetY,
+                                )
                             }
                         }
                     }
@@ -952,9 +931,33 @@ fun KeyboardScreen(
             }
         }
 
-        drawKeyboard(keyboardPositionToAlignment(position), backdropEnabled, positionPadding)
-        if (position == KeyboardPosition.Dual) {
-            drawKeyboard(keyboardPositionToAlignment(KeyboardPosition.Right), false, positionPadding)
+        // One backdrop and safe-inset region for the whole keyboard. Dual placement
+        // now measures nonoverlapping halves inside that actual available width.
+        Box(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .then(if (backdropEnabled) Modifier.keyboardGradientBackground(backdropGradient) else Modifier)
+                    .then(if (!ignoreBottomPadding) Modifier.safeDrawingPadding() else Modifier)
+                    .padding(bottom = pushupSizeDp),
+        ) {
+            if (backdropEnabled) {
+                Box(
+                    Modifier.align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                )
+            }
+            MeLikeBoardPlacement(
+                position = position,
+                requestedKeyWidthDp = legendWidth,
+                autoSize = autoSizeKeys,
+                positionPaddingDp = positionPadding,
+                keyPaddingDp = keyPadding,
+                rowWidthMultipliers = rowWidthMultipliers,
+            ) { _, fittedWidth, fittedPadding ->
+                drawKeyboard(fittedWidth, fittedPadding)
+            }
         }
     }
 }
