@@ -29,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.dessalines.thumbkey.R
+import com.dessalines.thumbkey.emoji.EmojiShortcodePreferences
 import com.dessalines.thumbkey.inputcontext.ContextEnginePreferences
 import com.dessalines.thumbkey.ui.components.keyboard.KaomojiLibrary
 import com.dessalines.thumbkey.ui.components.keyboard.KaomojiPreferences
@@ -116,6 +117,7 @@ fun ContextEngineScreen() {
     val initial = remember { ContextEnginePreferences.load(context) }
     var adaptToField by remember { mutableStateOf(initial.adaptToField) }
     var smartEnter by remember { mutableStateOf(initial.smartEnter) }
+    var emojiShortcodes by remember { mutableStateOf(EmojiShortcodePreferences.enabled(context)) }
     var suppressSensitiveSuggestions by remember { mutableStateOf(initial.suppressSensitiveSuggestions) }
     var preserveStructuredTokens by remember { mutableStateOf(initial.preserveEmailAndUrlTokens) }
 
@@ -168,6 +170,15 @@ fun ContextEngineScreen() {
                         onCheckedChange = {
                             adaptToField = it
                             ContextEnginePreferences.setAdaptToField(context, it)
+                        },
+                    )
+                    ContextSwitchRow(
+                        title = "Type :: to find emoji",
+                        summary = "Search local emoji by typing two colons and a name. Tap a result to replace the search, or dismiss to leave the literal text.",
+                        checked = emojiShortcodes,
+                        onCheckedChange = {
+                            emojiShortcodes = it
+                            EmojiShortcodePreferences.setEnabled(context, it)
                         },
                     )
                     ContextSwitchRow(

@@ -45,6 +45,7 @@ import com.dessalines.thumbkey.db.DEFAULT_KEY_RADIUS
 import com.dessalines.thumbkey.db.DEFAULT_SOUND_ON_TAP
 import com.dessalines.thumbkey.db.DEFAULT_VIBRATE_ON_TAP
 import com.dessalines.thumbkey.diagnostics.KeywiDiagnostics
+import com.dessalines.thumbkey.emoji.EmojiShortcodeStrip
 import com.dessalines.thumbkey.inputcontext.ContextEnginePolicy
 import com.dessalines.thumbkey.inputcontext.ContextEnginePreferences
 import com.dessalines.thumbkey.ui.components.keyboard.ActionGifOverlayLayer
@@ -200,6 +201,8 @@ class ComposeKeyboardView(
                             }
                             ToolbarKeyboardGap(ctx)
                         }
+
+                        EmojiShortcodeStrip(ctx, active = activePalette == null && !pickerOpen && advanced)
 
                         Box(Modifier.fillMaxWidth().clipToBounds().zIndex(0f)) {
                           Box(Modifier.fillMaxWidth().then(if (pickerOpen) Modifier.clearAndSetSemantics {} else Modifier)) {

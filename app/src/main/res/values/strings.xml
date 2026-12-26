@@ -211,7 +211,7 @@
     <string name="settings_entry_gestures_keywords">autocorrect caps deadzone drag slide</string>
     <string name="settings_entry_context">Field adaptation</string>
     <string name="settings_entry_context_summary">Adapt typing to the current text field</string>
-    <string name="settings_entry_context_keywords">context engine input email password</string>
+    <string name="settings_entry_context_keywords">context engine input email password emoji shortcode double colon search</string>
     <string name="settings_entry_dictionary">Current word &amp; dictionary</string>
     <string name="settings_entry_dictionary_summary">Open Keys &amp; groups, then Actions &amp; values for word and dictionary controls</string>
     <string name="settings_entry_dictionary_keywords">unfinished word chip suggestions personal dictionary</string>
