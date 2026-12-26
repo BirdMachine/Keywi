@@ -56,6 +56,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -537,14 +538,11 @@ fun SuggestionBarV2(
                 modifier = Modifier.fillMaxSize().padding(start = 6.dp, end = 0.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (pickerOpen) {
-                    Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("Tools", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-                    }
-                } else SuggestionToolbarContent(
+                SuggestionToolbarContent(
                     page = page,
                     modifier = Modifier.weight(1f).fillMaxSize(),
                     onReturnToKeyboard = { onPage(ToolbarPage.CHARACTERS) },
+                    pickerOpen = pickerOpen,
                 ) {
                     Row(
                         modifier =
@@ -685,14 +683,15 @@ internal fun SuggestionToolbarContent(
     page: ToolbarPage,
     modifier: Modifier = Modifier,
     onReturnToKeyboard: (() -> Unit)? = null,
+    pickerOpen: Boolean = false,
     characterContent: @Composable () -> Unit,
 ) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        if (page == ToolbarPage.CHARACTERS) {
+        if (!pickerOpen && page == ToolbarPage.CHARACTERS) {
             characterContent()
         } else {
             Text(
-                text = "‹  ${page.title}",
+                text = if (pickerOpen) "◇  Tool Deck" else "‹  ${page.title}",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -703,7 +702,8 @@ internal fun SuggestionToolbarContent(
                     Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 6.dp)
-                        .then(if (onReturnToKeyboard != null) Modifier.clickable(
+                        .testTag("toolbar-title-capsule")
+                        .then(if (!pickerOpen && onReturnToKeyboard != null) Modifier.clickable(
                             onClickLabel = "Return to keyboard", onClick = onReturnToKeyboard,
                         ) else Modifier)
                         .background(MaterialTheme.colorScheme.surface.copy(alpha = .78f), RoundedCornerShape(10.dp))

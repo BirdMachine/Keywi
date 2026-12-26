@@ -40,6 +40,12 @@ internal fun defaultKaomoji() = KaomojiLibrary.categories.map { c ->
     ManagedCollection(c.id, c.title, c.glyph, c.items.map { ManagedEntry(it.text, it.label.orEmpty(), it.alternates, it.tags) })
 }
 
+internal enum class ToolOverlayBackdrop(val title: String, val description: String) {
+    DIM("Dim", "Dim the underlying grid"),
+    THEME_TINT("Theme tint", "Tint the grid with your key theme"),
+    CLEAR("Clear", "Keep the underlying grid undimmed"),
+}
+
 internal data class ToolPageConfig(
     val pages: List<String> = listOf("CHARACTERS", "FORMATTING", "KAOMOJI", "UNICODE", "QUICK_SETTINGS", "SNIPPETS"),
     val hiddenPages: Set<String> = setOf("SNIPPETS"),
@@ -51,6 +57,7 @@ internal data class ToolPageConfig(
     val hiddenQuickTools: Set<String> = emptySet(),
     val kaomoji: List<ManagedCollection> = defaultKaomoji(),
     val snippets: List<ManagedCollection> = emptyList(),
+    val unicodeFilterBackdrop: ToolOverlayBackdrop = ToolOverlayBackdrop.DIM,
 ) {
     fun visiblePages(): List<ToolbarPage> = ordered(pages, ToolbarPage.entries.map { it.name })
         .filter { it == "CHARACTERS" || it !in hiddenPages }.map { ToolbarPage.valueOf(it) }
@@ -97,6 +104,7 @@ internal object ToolPagePreferences {
             }) }
         }
         put("kaomoji", collections(c.kaomoji)); put("snippets", collections(c.snippets))
+        put("unicodeFilterBackdrop", c.unicodeFilterBackdrop.name)
     }.toString()
 
     fun decode(raw: String?): ToolPageConfig = runCatching {
@@ -117,7 +125,9 @@ internal object ToolPagePreferences {
             strings("formats", d.formats), strings("hiddenFormats", emptyList()).toSet(),
             strings("formatCategories", d.formatCategories), strings("hiddenFormatCategories", emptyList()).toSet(),
             strings("quickTools", d.quickTools), strings("hiddenQuickTools", emptyList()).toSet(),
-            collections("kaomoji", d.kaomoji), collections("snippets", d.snippets))
+            collections("kaomoji", d.kaomoji), collections("snippets", d.snippets),
+            runCatching { ToolOverlayBackdrop.valueOf(j.optString("unicodeFilterBackdrop", d.unicodeFilterBackdrop.name)) }
+                .getOrDefault(d.unicodeFilterBackdrop))
     }.getOrElse { ToolPageConfig() }
 
     private fun JSONArray.strings() = (0 until length()).mapNotNull { optString(it).takeIf(String::isNotBlank) }.distinct()

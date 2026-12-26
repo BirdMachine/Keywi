@@ -6,12 +6,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -26,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -34,6 +38,7 @@ import com.dessalines.thumbkey.ui.components.keyboard.ManagedCollection
 import com.dessalines.thumbkey.ui.components.keyboard.ManagedEntry
 import com.dessalines.thumbkey.ui.components.keyboard.QuickTool
 import com.dessalines.thumbkey.ui.components.keyboard.ToolDeckPreferencesSection
+import com.dessalines.thumbkey.ui.components.keyboard.ToolOverlayBackdrop
 import com.dessalines.thumbkey.ui.components.keyboard.ToolPageConfig
 import com.dessalines.thumbkey.ui.components.keyboard.ToolPagePreferences
 import com.dessalines.thumbkey.ui.components.keyboard.ToolbarPage
@@ -92,6 +97,26 @@ fun ToolPageManagerScreen() {
             }
             if (section == "pages") {
                 ToolDeckPreferencesSection()
+                Text("Unicode filter backdrop", style = MaterialTheme.typography.titleMedium)
+                Text("Choose what shows behind the category and block sheets. The grid cannot be tapped until the sheet is dismissed.", style = MaterialTheme.typography.bodySmall)
+                Column(Modifier.selectableGroup()) {
+                    ToolOverlayBackdrop.entries.forEach { mode ->
+                        Row(
+                            Modifier.fillMaxWidth().selectable(
+                                selected = config.unicodeFilterBackdrop == mode,
+                                role = Role.RadioButton,
+                                onClick = { save(config.copy(unicodeFilterBackdrop = mode)) },
+                            ).padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = config.unicodeFilterBackdrop == mode, onClick = null)
+                            Column(Modifier.weight(1f)) {
+                                Text(mode.title)
+                                Text(mode.description, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
                 Text("Hide pages from the picker and swipe cycle, change their " +
 "order, and choose the double-tap home. " +
 "Character input always stays available.")
@@ -107,7 +132,7 @@ fun ToolPageManagerScreen() {
                         }
                     }
                 }
-                TextButton(onClick = { restore = { save(config.copy(pages = ToolPageConfig().pages, hiddenPages = ToolPageConfig().hiddenPages)); ToolbarViewPreferences.setHome(context, ToolbarPage.CHARACTERS); home = ToolbarPage.CHARACTERS } }) { Text("Restore page defaults") }
+                TextButton(onClick = { restore = { save(config.copy(pages = ToolPageConfig().pages, hiddenPages = ToolPageConfig().hiddenPages, unicodeFilterBackdrop = ToolOverlayBackdrop.DIM)); ToolbarViewPreferences.setHome(context, ToolbarPage.CHARACTERS); home = ToolbarPage.CHARACTERS } }) { Text("Restore page defaults") }
             }
             if (section == "kaomoji" || section == "snippets") {
                 if (group == null) {

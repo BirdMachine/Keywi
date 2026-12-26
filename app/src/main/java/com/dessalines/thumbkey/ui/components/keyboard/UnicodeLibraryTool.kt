@@ -6,6 +6,9 @@ import android.graphics.Typeface
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,10 +35,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -76,6 +81,7 @@ fun UnicodeLibraryTool(
     var filterPicker by remember { mutableStateOf<UnicodeFilterPicker?>(null) }
     var help by remember { mutableStateOf(false) }
     var detail by remember { mutableStateOf<UnicodeEntry?>(null) }
+    val backdrop = rememberToolPageConfig().unicodeFilterBackdrop
     val query = PaletteSearchCapture.query
     val searchActive = PaletteSearchCapture.active
     var page by remember(query, categoryId, block) { mutableIntStateOf(0) }
@@ -117,7 +123,7 @@ fun UnicodeLibraryTool(
         hasMore = found.size > UNICODE_PAGE_SIZE
         results = found.take(UNICODE_PAGE_SIZE)
         searching = false
-        // A filter/detail subpage can temporarily remove the grid. Request a
+        // A detail/help subpage can temporarily remove the grid. Request a
         // position for its next layout instead of awaiting that hidden grid.
         if (results.isNotEmpty()) gridState.requestScrollToItem(0)
     }
@@ -144,10 +150,16 @@ fun UnicodeLibraryTool(
         PaletteSearchCapture.bypass { onInsert(entry.text) }
     }
 
-    Column(
-        modifier = modifier.toolPageBackground().padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
+    BoxWithConstraints(modifier.toolPageBackground().padding(horizontal = 8.dp, vertical = 4.dp)) {
+        val activePicker = filterPicker
+        // Three 48dp controls leave too little room for a touchable list on a
+        // short keyboard. In that case use the whole measured page for the sheet.
+        val compactFilter = activePicker != null && maxHeight < 210.dp
+        Column(
+            Modifier.fillMaxSize()
+                .then(if (compactFilter) Modifier.clearAndSetSemantics {} else Modifier),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
         // A focusable Popup or Dialog is another Android window. Inside an IME that can
         // take the host editor's focus and hide the keyboard. All Unicode subpages
         // stay in the same bounded Compose hierarchy, even on a short search layout.
@@ -243,82 +255,157 @@ fun UnicodeLibraryTool(
                 )
             }
         }
-        // Replace the grid rather than opening a popup over it. The filter buttons
-        // remain visible for dismissal; the list scrolls only inside the IME.
-        when (filterPicker) {
-            UnicodeFilterPicker.CATEGORY -> {
-                LazyColumn(
-                    Modifier.weight(1f).fillMaxWidth().testTag("unicode-category-picker"),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    items(UnicodeCategories.groups, key = { it.id }) { category ->
-                        UnicodeFilterOption(category.label, category.id == categoryId) {
-                            categoryId = category.id
-                            initialBrowseCategory = false
-                            filterPicker = null
-                        }
+        // Keep the measured result area and editor focus stable. Draw the grid beneath
+        // the filter sheet, but hide its accessibility actions while the sheet is open.
+        Box(Modifier.weight(1f).fillMaxWidth().testTag("unicode-filter-host")) {
+            Column(
+                Modifier.matchParentSize()
+                    .then(if (filterPicker != null) Modifier.clearAndSetSemantics {} else Modifier),
+            ) {
+                when {
+                    loadFailed -> {
+                        Text(stringResource(R.string.unicode_library_error))
+                        TextButton(onClick = { retry++ }) { Text(stringResource(R.string.unicode_library_retry)) }
                     }
-                }
-                return@Column
-            }
-            UnicodeFilterPicker.BLOCK -> {
-                LazyColumn(
-                    Modifier.weight(1f).fillMaxWidth().testTag("unicode-block-picker"),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    item(key = "all") {
-                        UnicodeFilterOption(stringResource(R.string.unicode_library_all_blocks), block == null) {
-                            block = null
-                            filterPicker = null
-                        }
-                    }
-                    items(catalog?.blocks.orEmpty(), key = { it }) { name ->
-                        UnicodeFilterOption(name, name == block) {
-                            block = name
-                            filterPicker = null
-                        }
-                    }
-                }
-                return@Column
-            }
-            null -> Unit
-        }
-        when {
-            loadFailed -> {
-                Text(stringResource(R.string.unicode_library_error))
-                TextButton(onClick = { retry++ }) { Text(stringResource(R.string.unicode_library_retry)) }
-            }
-            catalog == null || searching -> Text(stringResource(R.string.unicode_library_loading))
-            results.isEmpty() -> Text(stringResource(R.string.unicode_library_empty), style = MaterialTheme.typography.bodyMedium)
-            else -> {
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(88.dp),
-                    state = gridState,
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    items(results, key = { it.codePoint }) { entry ->
-                        UnicodeCharacterCell(entry, support[entry.codePoint], onClick = {
-                            if (entry.isIntentionallyInvisible()) detail = entry else insert(entry)
-                        }, onDetails = { detail = entry })
-                    }
-                    item(span = { GridItemSpan(maxLineSpan) }) {
-                        Column {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                TextButton(onClick = { page-- }, enabled = page > 0) {
-                                    Text(stringResource(R.string.unicode_library_previous))
-                                }
-                                Text(stringResource(R.string.unicode_library_page, page + 1), modifier = Modifier.padding(top = 13.dp))
-                                TextButton(onClick = { page++ }, enabled = hasMore) {
-                                    Text(stringResource(R.string.unicode_library_next))
+                    catalog == null || searching -> Text(stringResource(R.string.unicode_library_loading))
+                    results.isEmpty() -> Text(stringResource(R.string.unicode_library_empty), style = MaterialTheme.typography.bodyMedium)
+                    else -> {
+                        LazyVerticalGrid(
+                            columns = GridCells.Adaptive(88.dp),
+                            state = gridState,
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            items(results, key = { it.codePoint }) { entry ->
+                                UnicodeCharacterCell(entry, support[entry.codePoint], onClick = {
+                                    if (entry.isIntentionallyInvisible()) detail = entry else insert(entry)
+                                }, onDetails = { detail = entry })
+                            }
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                Column {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        TextButton(onClick = { page-- }, enabled = page > 0) {
+                                            Text(stringResource(R.string.unicode_library_previous))
+                                        }
+                                        Text(stringResource(R.string.unicode_library_page, page + 1), modifier = Modifier.padding(top = 13.dp))
+                                        TextButton(onClick = { page++ }, enabled = hasMore) {
+                                            Text(stringResource(R.string.unicode_library_next))
+                                        }
+                                    }
+                                    Text(
+                                        stringResource(R.string.unicode_library_results, results.size),
+                                        Modifier.padding(8.dp),
+                                        style = MaterialTheme.typography.labelSmall,
+                                    )
                                 }
                             }
-                            Text(
-                                stringResource(R.string.unicode_library_results, results.size),
-                                Modifier.padding(8.dp),
-                                style = MaterialTheme.typography.labelSmall,
-                            )
+                        }
+                    }
+                }
+            }
+            if (activePicker != null && !compactFilter) {
+                UnicodeFilterSheet(
+                    picker = activePicker,
+                    backdrop = backdrop,
+                    categoryId = categoryId,
+                    block = block,
+                    catalog = catalog,
+                    onCategory = { selected ->
+                        categoryId = selected
+                        initialBrowseCategory = false
+                        filterPicker = null
+                    },
+                    onBlock = { selected ->
+                        block = selected
+                        filterPicker = null
+                    },
+                    onDismiss = { filterPicker = null },
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
+        }
+        }
+        if (activePicker != null && compactFilter) {
+            UnicodeFilterSheet(
+            picker = activePicker,
+            backdrop = backdrop,
+            categoryId = categoryId,
+            block = block,
+            catalog = catalog,
+            onCategory = { selected ->
+                categoryId = selected
+                initialBrowseCategory = false
+                filterPicker = null
+            },
+            onBlock = { selected ->
+                block = selected
+                filterPicker = null
+            },
+            onDismiss = { filterPicker = null },
+            modifier = Modifier.matchParentSize(),
+                fullPanel = true,
+            )
+        }
+    }
+}
+
+@Composable
+private fun UnicodeFilterSheet(
+    picker: UnicodeFilterPicker,
+    backdrop: ToolOverlayBackdrop,
+    categoryId: String,
+    block: String?,
+    catalog: UnicodeCatalog?,
+    onCategory: (String) -> Unit,
+    onBlock: (String?) -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    fullPanel: Boolean = false,
+) {
+    val title = stringResource(
+        if (picker == UnicodeFilterPicker.CATEGORY) R.string.unicode_library_category_filter
+        else R.string.unicode_library_block_filter,
+    )
+    ToolFilterOverlay(
+        backdrop = backdrop,
+        alignEnd = picker == UnicodeFilterPicker.BLOCK,
+        title = title,
+        dismissLabel = stringResource(R.string.unicode_library_dismiss_filter),
+        onDismiss = onDismiss,
+        modifier = modifier.testTag("unicode-filter-overlay"),
+        fullPanel = fullPanel,
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            if (fullPanel) {
+                Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.unicode_library_close)) }
+                }
+            }
+            when (picker) {
+                UnicodeFilterPicker.CATEGORY -> {
+                    LazyColumn(
+                        Modifier.weight(1f).fillMaxWidth().testTag("unicode-category-picker"),
+                        contentPadding = PaddingValues(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        items(UnicodeCategories.groups, key = { it.id }) { category ->
+                            UnicodeFilterOption(category.label, category.id == categoryId) { onCategory(category.id) }
+                        }
+                    }
+                }
+                UnicodeFilterPicker.BLOCK -> {
+                    LazyColumn(
+                        Modifier.weight(1f).fillMaxWidth().testTag("unicode-block-picker"),
+                        contentPadding = PaddingValues(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        item(key = "all") {
+                            UnicodeFilterOption(stringResource(R.string.unicode_library_all_blocks), block == null) { onBlock(null) }
+                        }
+                        items(catalog?.blocks.orEmpty(), key = { it }) { name ->
+                            UnicodeFilterOption(name, name == block) { onBlock(name) }
                         }
                     }
                 }

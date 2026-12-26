@@ -7,6 +7,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -17,7 +19,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -58,6 +63,69 @@ class ToolDeckTest {
 
     @Before fun reset() {
         context.getSharedPreferences(ToolbarViewPreferences.PREFS, 0).edit().clear().commit()
+    }
+
+    @Config(qualifiers = "w800dp-h400dp-land")
+    @Test fun deckTitleSharesToolTitleCapsuleWithoutEncroachingOnSwitcher() {
+        var width by mutableStateOf(320)
+        var picker by mutableStateOf(false)
+        var dark by mutableStateOf(true)
+        val pages = listOf(ToolbarPage.CHARACTERS, ToolbarPage.UNICODE, ToolbarPage.QUICK_SETTINGS)
+        compose.setContent {
+            MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
+                Row(
+                    Modifier.width(width.dp).height(42.dp)
+                        .background(Brush.horizontalGradient(listOf(Color(0xFF7049F2), Color(0xFF51B3BE), Color(0xFFC29540), Color(0xFF81395D))))
+                        .padding(start = 6.dp, top = 4.dp, bottom = 4.dp)
+                        .testTag("deck-title-host"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SuggestionToolbarContent(
+                        page = ToolbarPage.UNICODE,
+                        modifier = Modifier.weight(1f).fillMaxSize(),
+                        pickerOpen = picker,
+                        onReturnToKeyboard = {},
+                    ) { Text("Suggestion") }
+                    ToolbarCycler(
+                        page = ToolbarPage.UNICODE,
+                        enabled = true,
+                        onToggle = {},
+                        onPage = {},
+                        availablePages = pages,
+                        pickerOpen = picker,
+                        onTogglePicker = { picker = !picker },
+                    )
+                }
+            }
+        }
+        fun capture(name: String) {
+            val file = File("build/outputs/tool-page-review/deck-title-$name.png")
+            file.parentFile!!.mkdirs()
+            file.outputStream().use {
+                compose.onNodeWithTag("deck-title-host").captureToImage().asAndroidBitmap()
+                    .compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+        }
+        val capsule = compose.onNodeWithTag("toolbar-title-capsule", useUnmergedTree = true)
+        val originalTitle = capsule.fetchSemanticsNode().boundsInRoot
+        capture("tool")
+        compose.onNodeWithContentDescription("Unicode library, page 2 of 3").performTouchInput { click() }
+        compose.mainClock.advanceTimeBy(600)
+        compose.waitForIdle()
+        val deckTitle = compose.onNodeWithText("◇  Tool Deck")
+        val close = compose.onNodeWithContentDescription("Close tool picker")
+        deckTitle.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        assertEquals(originalTitle, capsule.fetchSemanticsNode().boundsInRoot)
+        assertTrue(capsule.fetchSemanticsNode().boundsInRoot.right <= close.fetchSemanticsNode().boundsInRoot.left)
+        capture("320-dark")
+        compose.runOnIdle { width = 200; dark = false }
+        assertTrue(capsule.fetchSemanticsNode().boundsInRoot.right <= close.fetchSemanticsNode().boundsInRoot.left)
+        capture("compact-light")
+        close.performTouchInput { click() }
+        compose.mainClock.advanceTimeBy(600)
+        compose.waitForIdle()
+        compose.onNodeWithText("◇  Tool Deck").assertDoesNotExist()
+        compose.onNodeWithText("‹  Unicode library").assertExists()
     }
 
     @Test fun styleAndLegacyTapPersistWithoutRemappingGestures() {

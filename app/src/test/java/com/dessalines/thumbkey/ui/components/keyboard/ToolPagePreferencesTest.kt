@@ -44,6 +44,16 @@ class ToolPagePreferencesTest {
         assertEquals(KaomojiLibrary.categories.size, restored.kaomoji.size)
     }
 
+    @Test fun unicodeFilterBackdropPersistsAndOldOrUnknownValuesDefaultToDim() {
+        val original = ToolPageConfig(pages = listOf("UNICODE", "CHARACTERS"), hiddenPages = setOf("SNIPPETS"))
+        assertEquals(ToolOverlayBackdrop.DIM, ToolPagePreferences.decode("""{"pages":["UNICODE","CHARACTERS"]}""").unicodeFilterBackdrop)
+        assertEquals(ToolOverlayBackdrop.DIM, ToolPagePreferences.decode("""{"unicodeFilterBackdrop":"FUTURE"}""").unicodeFilterBackdrop)
+        ToolOverlayBackdrop.entries.forEach { mode ->
+            val updated = original.copy(unicodeFilterBackdrop = mode)
+            assertEquals(updated, ToolPagePreferences.decode(ToolPagePreferences.encode(updated)))
+        }
+    }
+
     @Test fun hiddenAndUnknownPagesCannotBreakCyclingOrRemoveCharacterInput() {
         val c = ToolPageConfig(pages = listOf("FUTURE", "KAOMOJI", "KAOMOJI", "CHARACTERS"), hiddenPages = ToolbarPage.entries.map { it.name }.toSet() - "KAOMOJI")
         assertEquals(listOf(ToolbarPage.KAOMOJI, ToolbarPage.CHARACTERS), c.visiblePages())
