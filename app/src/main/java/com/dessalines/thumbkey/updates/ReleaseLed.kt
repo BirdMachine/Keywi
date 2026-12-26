@@ -44,6 +44,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.net.HttpURLConnection
@@ -96,6 +98,7 @@ internal fun rememberLedSettings(context: Context): LedSettings {
 private object ReleaseChecks {
     private data class Checked(val status: ReleaseStatus, val time: Long)
     private val checked = mutableMapOf<ReleaseSource, Checked>()
+    private val checkMutex = Mutex()
 
     fun cached(source: ReleaseSource): ReleaseStatus? = checked[source]?.let {
         val age = SystemClock.elapsedRealtime() - it.time
@@ -103,14 +106,14 @@ private object ReleaseChecks {
         it.status.takeIf { age in 0 until ttl }
     }
 
-    suspend fun refresh(context: Context, source: ReleaseSource): ReleaseStatus {
-        cached(source)?.let { return it }
+    suspend fun refresh(context: Context, source: ReleaseSource): ReleaseStatus = checkMutex.withLock {
+        cached(source)?.let { return@withLock it }
         val status = when (source) {
             ReleaseSource.GITHUB -> withContext(Dispatchers.IO) { checkGithub() }
             ReleaseSource.PLAY -> checkPlay(context.applicationContext)
         }
         checked[source] = Checked(status, SystemClock.elapsedRealtime())
-        return status
+        status
     }
 
     private fun checkGithub(): ReleaseStatus = runCatching {
@@ -193,7 +196,7 @@ private fun openRelease(context: Context, source: ReleaseSource) {
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
-internal fun ReleaseLed() {
+internal fun ReleaseLed(inHeader: Boolean = false) {
     val context = LocalContext.current
     val settings = rememberLedSettings(context)
     if (!settings.enabled) return
@@ -216,7 +219,7 @@ internal fun ReleaseLed() {
     val active = status.visible(settings.dismissedVersion)
     val color = remember(settings.color, status) {
         if (settings.color == "random") {
-            Color.hsv(Random.nextFloat() * 360f, .72f, 1f)
+            Color.hsv(Random(status.hashCode() xor settings.source.hashCode()).nextFloat() * 360f, .72f, 1f)
         } else {
             runCatching { Color(android.graphics.Color.parseColor("#${settings.color}")) }.getOrDefault(Color(0xFF49DB86))
         }
@@ -230,7 +233,7 @@ internal fun ReleaseLed() {
         enableUserInput = false,
     ) {
         Box(
-            modifier = Modifier.width(34.dp).size(height = 34.dp, width = 34.dp)
+            modifier = Modifier.width(if (inHeader) 48.dp else 34.dp).size(height = if (inHeader) 36.dp else 34.dp, width = if (inHeader) 48.dp else 34.dp)
                 .testTag("release_led")
                 .semantics { contentDescription = caption }
                 .combinedClickable(
@@ -255,7 +258,7 @@ internal fun ReleaseLed() {
             contentAlignment = Alignment.Center,
         ) {
             val seam = MaterialTheme.colorScheme.onSurface
-            Canvas(Modifier.size(16.dp)) {
+            Canvas(Modifier.size(if (inHeader) 20.dp else 16.dp)) {
                 val r = size.minDimension / 2f
                 if (active) {
                     drawCircle(Brush.radialGradient(listOf(color.copy(alpha = .48f), color.copy(alpha = 0f)), center, r))
