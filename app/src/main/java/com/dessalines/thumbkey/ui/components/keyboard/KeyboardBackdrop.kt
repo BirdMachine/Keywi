@@ -30,6 +30,14 @@ data class KeyboardBackdrop(
     val stops: List<KeyboardGradientStop>,
     val angleDegrees: Float = 135f,
 ) {
+    /** Explicitly synchronize every stop's alpha while preserving RGB and position. */
+    fun withStopOpacity(opacity: Float): KeyboardBackdrop =
+        copy(stops = stops.map { it.copy(color = it.color.copy(alpha = opacity.coerceIn(0f, 1f))) })
+
+    val meanStopOpacity: Float get() = if (stops.isEmpty()) 1f else stops.map { it.color.alpha }.average().toFloat()
+
+    val hasMixedStopOpacity: Boolean get() = stops.map { it.color.alpha }.distinct().size > 1
+
     companion object {
         fun fromColors(
             colors: List<Color>,
