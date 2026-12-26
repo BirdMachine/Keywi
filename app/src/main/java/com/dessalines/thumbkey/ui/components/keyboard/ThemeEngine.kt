@@ -218,7 +218,7 @@ object ThemeEngine {
     }
 
     /** Built-ins are immutable templates. Editing one always forks through beginEditing(). */
-    fun builtInThemes(): List<ThemeDocument> = listOf(neonAviaryTheme(), prismTideTheme(), obsidianTideTheme(), graphiteMistTheme())
+    fun builtInThemes(): List<ThemeDocument> = listOf(neonAviaryTheme(), prismTideTheme(), obsidianTideTheme(), graphiteMistTheme(), graphiteMistLightTheme())
 
     fun listThemes(context: Context): List<ThemeDocument> {
         ensureMigrated(context)
@@ -700,6 +700,43 @@ object ThemeEngine {
             ),
         )
 
+    private fun graphiteMistLightTheme(): ThemeDocument =
+        defaultCustom().copy(
+            id = "builtin-graphite-mist-light",
+            name = "Graphite Mist Light",
+            backdrop = PrismTideBackdrop.graphite(light = true),
+            toolbar = PrismTideBackdrop.graphite(light = true),
+            toolbarBorderColor = Color(0xFF838B99),
+            keys = KeyThemeState(
+                surfaceStyle = KeySurfaceStyle.GRADIENT,
+                surfaceGradient = KeyboardBackdrop(
+                    listOf(
+                        KeyboardGradientStop(0f, Color(0xFFF3F5F7)),
+                        KeyboardGradientStop(.30f, Color(0xFFE0E4EA)),
+                        KeyboardGradientStop(.72f, Color(0xFFD2D7E0)),
+                        KeyboardGradientStop(1f, Color(0xFFEEF0F4)),
+                    ),
+                    90f,
+                ),
+                surfaceColor = Color(0xFFE1E5EB),
+                borderStyle = KeyBorderStyle.SOLID,
+                borderColor = Color(0xFF838B99),
+                shadowColor = Color(0xFF505866),
+                shadowAlpha = .22f,
+                shadowElevation = 2f,
+                glyphColor = Color(0xFF20242C),
+            ),
+            suggestionLozenges = SuggestionLozengeThemeState(
+                surfaceColor = Color(0xFFF4F5F7),
+                borderColor = Color(0xFF838B99),
+                currentWordBackgroundColor = Color(0xFFD1D7E0),
+                currentWordHighlightColor = Color(0xFF20242C),
+            ),
+            accentFeedback = AccentFeedbackConfig(
+                colors = listOf(Color(0xFF8D98AA), Color(0xFFC4CDD9)),
+            ),
+        )
+
     private fun neonAviaryTheme(): ThemeDocument {
         val night =
             KeyboardBackdrop(
@@ -995,6 +1032,7 @@ object ThemeEngine {
             .put("borderDistribution", state.borderDistribution.name)
             .put("borderPhaseStepDegrees", state.borderPhaseStepDegrees)
             .put("borderRandomSeed", state.borderRandomSeed)
+            .put("glyphColor", state.glyphColor?.value?.toString() ?: JSONObject.NULL)
             .put("keyOverrides", JSONObject().apply { state.keyOverrides.forEach { (id, design) -> put(id, encodeDesign(design)) } })
             .put("keyGroups", JSONArray().apply { state.keyGroups.forEach { addGroup(it) } })
 
@@ -1014,6 +1052,7 @@ object ThemeEngine {
             borderRandomSeed = json.optInt("borderRandomSeed", 0),
             keyOverrides = decodeOverrides(json.optJSONObject("keyOverrides")?.toString()),
             keyGroups = decodeGroups(json.optJSONArray("keyGroups")?.toString()),
+            glyphColor = json.optString("glyphColor").toULongOrNull()?.let { Color(it) },
         )
 
     private fun encodeLozenges(state: SuggestionLozengeThemeState) =

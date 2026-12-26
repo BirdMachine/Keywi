@@ -16,11 +16,14 @@ internal object PrismTideBackdrop {
 
     private val graphiteUri = Uri.parse("android.resource://${BuildConfig.APPLICATION_ID}/raw/keywi_graphite_mist")
 
+    private val lightGraphiteUri = Uri.parse("android.resource://${BuildConfig.APPLICATION_ID}/raw/keywi_graphite_mist_light")
+
     fun resourceId(value: Uri): Int? =
         when (value) {
             uri -> R.raw.keywi_prism_tide
             oilUri -> R.raw.keywi_obsidian_tide
             graphiteUri -> R.raw.keywi_graphite_mist
+            lightGraphiteUri -> R.raw.keywi_graphite_mist_light
             else -> null
         }
 
@@ -28,20 +31,24 @@ internal object PrismTideBackdrop {
 
     fun extension(value: Uri): String? = when (value) {
         uri, oilUri -> "gif"
-        graphiteUri -> "png"
+        graphiteUri, lightGraphiteUri -> "png"
         else -> null
     }
 
     fun open(context: Context, value: Uri = uri): InputStream =
         context.resources.openRawResource(requireNotNull(resourceId(value)) { "Unsupported packaged theme asset" })
 
-    fun graphite(): BackdropThemeState =
+    fun graphite(light: Boolean = false): BackdropThemeState =
         BackdropThemeState(
             preset = BackdropPreset.CUSTOM,
             angleDegrees = 90f,
-            stops = listOf(KeyboardGradientStop(0f, Color(0xFF30343D)), KeyboardGradientStop(1f, Color(0xFF343842))),
+            stops = if (light) {
+                listOf(KeyboardGradientStop(0f, Color(0xFFE1E5EB)), KeyboardGradientStop(1f, Color(0xFFDDE1E8)))
+            } else {
+                listOf(KeyboardGradientStop(0f, Color(0xFF30343D)), KeyboardGradientStop(1f, Color(0xFF343842)))
+            },
             mode = BackdropMode.IMAGE,
-            mediaUri = graphiteUri.toString(),
+            mediaUri = (if (light) lightGraphiteUri else graphiteUri).toString(),
         )
 
     fun oilGradient(): BackdropThemeState =
@@ -84,10 +91,14 @@ internal object PrismTideBackdrop {
         if (context.getSharedPreferences("birdie_backdrop_theme", Context.MODE_PRIVATE).all.isNotEmpty()) return
         if (context.getSharedPreferences("birdie_toolbar_theme", Context.MODE_PRIVATE).all.isNotEmpty()) return
         if (context.getSharedPreferences("keywi_theme_engine", Context.MODE_PRIVATE).all.isNotEmpty()) return
+        if (listOf("key_theme_preferences", "suggestion_lozenge_theme", "birdie_toolbar_border").any {
+                context.getSharedPreferences(it, Context.MODE_PRIVATE).all.isNotEmpty()
+            }) return
         if (File(context.filesDir, "themes").listFiles().orEmpty().isNotEmpty()) return
         if (!(firstInstall ?: isFirstInstall(context))) return
 
         ToolbarThemePreferences.save(context, BackdropThemePreferences.stateForPreset(BackdropPreset.BIRDIE_RAINBOW))
         BackdropThemePreferences.save(context, state())
+        StarterThemePreferences.markPending(context)
     }
 }

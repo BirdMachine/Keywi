@@ -25,7 +25,7 @@ class PrismTideBackdropTest {
 
     @Before
     fun clearAppearance() {
-        listOf("birdie_backdrop_theme", "birdie_toolbar_theme", "keywi_theme_engine").forEach {
+        listOf("birdie_backdrop_theme", "birdie_toolbar_theme", "keywi_theme_engine", "keywi_starter_theme", "key_theme_preferences").forEach {
             context.getSharedPreferences(it, Context.MODE_PRIVATE).edit().clear().commit()
         }
         File(context.filesDir, "themes").deleteRecursively()
@@ -96,6 +96,22 @@ class PrismTideBackdropTest {
         assertTrue(ThemeEngine.missingAssets(context, imported).isEmpty())
         val actual = ThemeAssetStore.assetFile(ThemeAssetStore.directory(context, imported.id), imported.backdrop.mediaUri!!).readBytes()
         assertTrue(actual.contentEquals(original))
+    }
+
+    @Test
+    fun starterSelectionIsOneTimeAndLightGlyphIsPersistentAndPortable() {
+        PrismTideBackdrop.initializeIfFresh(context, firstInstall = true)
+        assertTrue(StarterThemePreferences.pending(context))
+        val light = ThemeEngine.builtInThemes().single { it.name == "Graphite Mist Light" }
+        assertEquals(BackdropMode.IMAGE, light.backdrop.mode)
+        assertEquals(listOf("builtin-prism-tide", "builtin-obsidian-tide", "builtin-graphite-mist", "builtin-graphite-mist-light"), StarterThemePreferences.ids)
+        StarterThemePreferences.finish(context, light.id)
+        assertFalse(StarterThemePreferences.pending(context))
+        assertEquals(light.id, ThemeEngine.activeThemeId(context))
+        assertEquals(light.keys.glyphColor, KeyThemePreferences.load(context).glyphColor)
+        assertEquals(light.keys.glyphColor, ThemeEngine.decode(ThemeEngine.export(light)).getOrThrow().keys.glyphColor)
+        StarterThemePreferences.finish(context, "builtin-prism-tide")
+        assertEquals(light.id, ThemeEngine.activeThemeId(context))
     }
 
     @Test

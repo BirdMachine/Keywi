@@ -7,6 +7,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
@@ -21,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.dessalines.thumbkey.R
+import com.dessalines.thumbkey.ui.components.keyboard.StarterThemePreferences
 import com.dessalines.thumbkey.utils.SimpleTopAppBar
 import com.dessalines.thumbkey.utils.TAG
 import splitties.systemservices.inputMethodManager
@@ -36,6 +43,8 @@ fun SetupScreen(
 
     val snackbarHostState = remember { SnackbarHostState() }
     val ctx = LocalContext.current
+    var starterPending by rememberSaveable { mutableStateOf(StarterThemePreferences.pending(ctx)) }
+    var starterError by rememberSaveable { mutableStateOf<String?>(null) }
 
     val spacing = 16.dp
 
@@ -54,8 +63,19 @@ fun SetupScreen(
                 modifier =
                     Modifier
                         .padding(padding)
-                        .padding(horizontal = spacing),
+                        .padding(horizontal = spacing)
+                        .verticalScroll(rememberScrollState()),
             ) {
+                if (starterPending) {
+                    StarterThemeGallery(
+                        onChoose = { id ->
+                            runCatching { StarterThemePreferences.finish(ctx, id) }
+                                .onSuccess { starterPending = false; starterError = null }
+                                .onFailure { starterError = "Couldn't apply that theme. Please try again or keep the current look." }
+                        },
+                    )
+                    starterError?.let { Text(it) }
+                }
                 if (!thumbkeyEnabled) {
                     Button(modifier = Modifier.fillMaxWidth(), onClick = {
                         ctx.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
@@ -70,7 +90,7 @@ fun SetupScreen(
                         Text(stringResource(R.string.select_thumbkey))
                     }
                 }
-                Button(modifier = Modifier.fillMaxWidth(), onClick = {
+                Button(modifier = Modifier.fillMaxWidth(), enabled = !starterPending, onClick = {
                     navController.navigate("settings")
                 }) {
                     Text(stringResource(R.string.finish_setup))
