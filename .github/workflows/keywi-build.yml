@@ -60,6 +60,9 @@ jobs:
       - name: Check Kotlin formatting
         run: ./gradlew lintKotlin
 
+      - name: Test release notes generator
+        run: python3 -m unittest discover -s scripts -p 'test_keywi_release_notes.py'
+
       - name: Run unit tests
         run: ./gradlew testDebugUnitTest
 
@@ -103,6 +106,11 @@ jobs:
           aapt_path="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           "$aapt_path" dump badging app/build/outputs/apk/debug/app-debug.apk > app/build/outputs/apk/debug/badging.txt
           grep -Fx "application-label:'${expected_label}'" app/build/outputs/apk/debug/badging.txt
+
+      - name: Verify embedded release notes provenance
+        run: |
+          unzip -p app/build/outputs/apk/debug/app-debug.apk assets/KEYWI_BUILD_NOTES.md > app/build/outputs/apk/debug/notes.md
+          grep -F "/commit/$(git rev-parse HEAD)" app/build/outputs/apk/debug/notes.md
 
       - name: Stage APK
         run: |
@@ -150,65 +158,27 @@ jobs:
         run: mv release/keywi.apk release/Keywi-latest.apk
       - name: Restore build version metadata
         run: echo "KEYWI_VERSION_CODE=$((300010 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
-      - name: Build release notes
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Build release notes from the validated APK
         run: |
           set -euo pipefail
-
-          TAG="keywi-build-${GITHUB_RUN_NUMBER}"
           NOTES_FILE="release/RELEASE_NOTES.md"
-          PREVIOUS_TAG="$(
-            gh release list \
-              --repo "$GITHUB_REPOSITORY" \
-              --limit 100 \
-              --json tagName,isDraft \
-              --jq '[.[] | select(.isDraft == false) | .tagName | select(startswith("keywi-build-"))][0] // ""'
-          )"
-
-          if [[ -n "$PREVIOUS_TAG" ]] && git rev-parse --verify "${PREVIOUS_TAG}^{commit}" >/dev/null 2>&1; then
-            RANGE="${PREVIOUS_TAG}..${GITHUB_SHA}"
-          else
-            RANGE="${GITHUB_SHA}^..${GITHUB_SHA}"
-          fi
-
+          # The APK is the source of truth, including on a rerun after new tags
+          # have appeared. Do not independently regenerate a different history.
+          unzip -p release/Keywi-latest.apk assets/KEYWI_BUILD_NOTES.md > release/embedded-notes.md
+          grep -F "/commit/$GITHUB_SHA" release/embedded-notes.md
           {
-            echo "# 🥝 Keywi build ${GITHUB_RUN_NUMBER}"
+            echo "# 🥝 Keywi build $GITHUB_RUN_NUMBER"
             echo
-            echo "Fresh signed Keywi APK from \`main\`, ready for an in-place update over compatible Keywi builds."
+            echo "Fresh signed Keywi APK from main, ready for an in-place update over compatible Keywi builds."
             echo
-            echo "## ✨ Changes in this build"
-            echo
-
-            CHANGE_COUNT="$(git rev-list --count "$RANGE")"
-            if [[ "$CHANGE_COUNT" -gt 0 ]]; then
-              git log "$RANGE" \
-                --first-parent \
-                --pretty=format:'- %s ([`%h`](https://github.com/'"$GITHUB_REPOSITORY"'/commit/%H))'
-              echo
-            else
-              echo "- No user-visible source changes were detected since the previous Keywi release."
-            fi
-
+            cat release/embedded-notes.md
             echo
             echo "## 📦 Install / update"
             echo
             echo "- Download **Keywi-latest.apk** from the Assets section below."
             echo "- It is signed with Keywi's stable update key, so compatible existing installs can update in place."
-            echo "- Android version code for this build: \`$((300010 + GITHUB_RUN_NUMBER))\`."
-            echo "- Built from commit [\`${GITHUB_SHA:0:7}\`](https://github.com/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA})."
-            echo
-            echo "## 🔎 Full changelog"
-            echo
-
-            if [[ -n "$PREVIOUS_TAG" ]]; then
-              echo "[Compare ${PREVIOUS_TAG} → ${TAG}](https://github.com/${GITHUB_REPOSITORY}/compare/${PREVIOUS_TAG}...${GITHUB_SHA})"
-            else
-              echo "This is the first release found by the automated changelog generator."
-            fi
+            echo "- Android version code for this build: $((300010 + GITHUB_RUN_NUMBER))."
           } > "$NOTES_FILE"
-
           cat "$NOTES_FILE"
 
       - name: Publish GitHub Release

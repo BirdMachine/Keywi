@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -123,10 +124,10 @@ fun SettingsNoticeBanners(
                 remember(context, versionCode) {
                     runCatching {
                         context.assets
-                            .open("KEYWI_RELEASES.md")
+                            .open("KEYWI_BUILD_NOTES.md")
                             .bufferedReader()
                             .use { it.readText() }
-                    }.getOrDefault("## What's changed\nSee Keywi's release history for this build's notes.")
+                    }.getOrDefault("## What's changed\nSource history is unavailable for this build. [Keywi release history]($KEYWI_GITHUB_URL/releases)")
                 }
             NoticeOverlay(
                 "Welcome to Keywi",
@@ -197,6 +198,7 @@ private fun NoticeOverlay(
                 .widthIn(max = 560.dp)
                 .fillMaxWidth()
                 .fillMaxHeight(.88f)
+                .testTag("keywi-notice-overlay")
                 .clip(shape)
                 .background(scheme.surface)
                 .border(1.dp, Brush.linearGradient(listOf(scheme.primary, scheme.secondary, scheme.tertiary)), shape),

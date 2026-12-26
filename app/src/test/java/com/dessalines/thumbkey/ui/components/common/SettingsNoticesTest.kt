@@ -1,6 +1,11 @@
 package com.dessalines.thumbkey.ui.components.common
 
 import android.app.Application
+import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onNodeWithTag
+import java.io.File
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
@@ -9,6 +14,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
+import com.dessalines.thumbkey.BuildConfig
 import com.dessalines.thumbkey.ui.components.settings.GemSettingsTheme
 import com.dessalines.thumbkey.utils.buildInfoCaption
 import java.util.Locale
@@ -47,6 +53,11 @@ class SettingsNoticesTest {
         compose.onNodeWithText("${buildInfoCaption(11)} · tap for what's changed").assertIsDisplayed()
         compose.onNodeWithText("Welcome to Keywi").performClick()
         compose.onNodeWithText("${buildInfoCaption(11).uppercase(Locale.ROOT)} · WHAT'S NEW").assertIsDisplayed()
+        val screenshot = File("build/outputs/tool-page-review/welcome-build-notes.png")
+        screenshot.parentFile?.mkdirs()
+        compose.onNodeWithTag("keywi-notice-overlay").captureToImage().asAndroidBitmap().let { bitmap ->
+            screenshot.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
         compose.onNodeWithText("Done").performClick()
         compose.runOnIdle {
             assertEquals(1, acknowledgments)
@@ -83,11 +94,15 @@ class SettingsNoticesTest {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val notes =
             context.assets
-                .open("KEYWI_RELEASES.md")
+                .open("KEYWI_BUILD_NOTES.md")
                 .bufferedReader()
                 .use { it.readText() }
         assertTrue(notes.contains("What's changed"))
         assertTrue(notes.contains("Keywi"))
+        assertTrue(!notes.contains("Saved themes and key flash"))
+        if (BuildConfig.KEYWI_SOURCE_COMMIT != "unknown" && !notes.contains("Source history is unavailable")) {
+            assertTrue(notes.contains("/commit/${BuildConfig.KEYWI_SOURCE_COMMIT}"))
+        }
         assertTrue(UPSTREAM_MARKDOWN.contains("NOT Keywi"))
         assertTrue(UPSTREAM_MARKDOWN.contains(THUMBKEY_GITHUB_URL))
         assertTrue(UPSTREAM_MARKDOWN.contains(THUMBKEY_PATREON_URL))
