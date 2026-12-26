@@ -173,6 +173,7 @@ fun BackupAndRestoreScreen(
                 Button(
                     onClick = {
                         showConfirmResetDialog = false
+                        com.dessalines.thumbkey.ui.components.keyboard.ControlLegendPreferences.setEnabled(ctx, false)
                         resetAppSettingsToDefault(
                             appSettingsViewModel,
                         )

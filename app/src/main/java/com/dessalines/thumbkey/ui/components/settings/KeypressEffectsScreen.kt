@@ -61,7 +61,7 @@ fun KeypressEffectsScreen(navController: NavController) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KeypressSoundSettingsScreen(navController: NavController) {
-    Scaffold(topBar = { GemSettingsTopAppBar("Sounds & sound packs", navController) }) { padding ->
+    Scaffold(containerColor = gemSettingsScaffoldColor(), topBar = { GemSettingsTopAppBar("Sounds & sound packs", navController) }) { padding ->
         Column(
             Modifier
                 .padding(padding)

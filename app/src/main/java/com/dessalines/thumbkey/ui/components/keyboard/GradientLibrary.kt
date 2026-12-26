@@ -55,6 +55,14 @@ object GradientLibrary {
                 description = "Sampled approximation of XorDev’s lower source ramp. Source: x.com/XorDev/status/2111856284375105661",
             ),
             SavedGradient(
+                id = "builtin_birdie_key_gradient",
+                name = "Birdie Grey Keys",
+                angleDegrees = BIRDIE_KEY_GRADIENT.angleDegrees,
+                stops = BIRDIE_KEY_GRADIENT.stops,
+                builtIn = true,
+                description = "The original grey key surface gradient.",
+            ),
+            SavedGradient(
                 id = "builtin_birdie_gold_border",
                 name = "Birdie Gold Border",
                 angleDegrees = BIRDIE_GOLD_BORDER.angleDegrees,

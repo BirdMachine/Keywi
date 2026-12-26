@@ -40,6 +40,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -71,6 +72,8 @@ import com.dessalines.thumbkey.db.DEFAULT_VIBRATE_ON_SLIDE
 import com.dessalines.thumbkey.db.DEFAULT_VIBRATE_ON_TAP
 import com.dessalines.thumbkey.db.LookAndFeelUpdate
 import com.dessalines.thumbkey.ui.components.common.TestOutTextField
+import com.dessalines.thumbkey.ui.components.keyboard.ControlLegendPreferences
+import com.dessalines.thumbkey.ui.components.keyboard.rememberControlLegendsEnabled
 import com.dessalines.thumbkey.ui.components.settings.about.SettingsDivider
 import com.dessalines.thumbkey.ui.components.settings.gemPreferenceModifier
 import com.dessalines.thumbkey.utils.KeyboardPosition
@@ -175,6 +178,7 @@ fun LookAndFeelScreen(
     val scrollState = rememberScrollState()
 
     Scaffold(
+        containerColor = com.dessalines.thumbkey.ui.components.settings.gemSettingsScaffoldColor(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             SimpleTopAppBar(text = "Keyboard tuning", navController = navController)
@@ -185,7 +189,7 @@ fun LookAndFeelScreen(
                     Modifier
                         .padding(padding)
                         .verticalScroll(scrollState)
-                        .background(color = MaterialTheme.colorScheme.surface)
+                        .background(color = com.dessalines.thumbkey.ui.components.settings.gemSettingsScaffoldColor())
                         .imePadding(),
             ) {
                 AdvancedThemeEditorEntry(navController)
@@ -330,6 +334,17 @@ fun LookAndFeelScreen(
                                 contentDescription = null,
                             )
                         },
+                    )
+
+                    val legendContext = LocalContext.current
+                    val showControlLegends = rememberControlLegendsEnabled()
+                    SwitchPreference(
+                        modifier = gemPreferenceModifier(),
+                        value = showControlLegends,
+                        onValueChange = { ControlLegendPreferences.setEnabled(legendContext, it) },
+                        title = { Text(stringResource(R.string.show_control_legends)) },
+                        summary = { Text(stringResource(R.string.show_control_legends_description)) },
+                        icon = { Icon(Icons.Outlined.Visibility, contentDescription = null) },
                     )
 
                     SwitchPreference(

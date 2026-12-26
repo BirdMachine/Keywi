@@ -11,7 +11,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.TextFields
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -52,8 +51,8 @@ fun AdvancedInputScreen(navController: NavController) {
                 MaterialTheme.colorScheme.background
             },
         topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text(stringResource(R.string.advanced_input)) },
+            com.dessalines.thumbkey.ui.components.settings.GemSettingsTopAppBar(
+                text = stringResource(R.string.advanced_input), navController = navController,
             )
         },
     ) { padding ->
@@ -130,9 +129,7 @@ fun ContextEngineScreen() {
                 MaterialTheme.colorScheme.background
             },
         topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text(stringResource(R.string.settings_entry_context)) },
-            )
+            com.dessalines.thumbkey.ui.components.settings.GemSettingsStaticTopBar(stringResource(R.string.settings_entry_context))
         },
     ) { padding ->
         Column(
