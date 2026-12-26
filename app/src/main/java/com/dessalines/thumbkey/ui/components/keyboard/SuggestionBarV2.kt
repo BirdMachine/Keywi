@@ -25,6 +25,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -546,6 +547,7 @@ fun SuggestionBarV2(
                     modifier = Modifier.weight(1f).fillMaxSize(),
                     onReturnToKeyboard = { onPage(ToolbarPage.CHARACTERS) },
                     pickerOpen = pickerOpen,
+                    showReleaseLed = !privateField,
                 ) {
                     Row(
                         modifier =
@@ -645,8 +647,6 @@ fun SuggestionBarV2(
                     },
                 )
 
-                if (!privateField) com.dessalines.thumbkey.updates.ReleaseLed()
-
                 ToolbarCycler(
                     page = page,
                     enabled = enabled,
@@ -706,11 +706,40 @@ internal fun SuggestionToolbarContent(
     modifier: Modifier = Modifier,
     onReturnToKeyboard: (() -> Unit)? = null,
     pickerOpen: Boolean = false,
+    showReleaseLed: Boolean = false,
     characterContent: @Composable () -> Unit,
 ) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         if (!pickerOpen && page == ToolbarPage.CHARACTERS) {
             characterContent()
+        } else if (pickerOpen && showReleaseLed) {
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 6.dp)
+                        .testTag("toolbar-title-capsule")
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = .78f), RoundedCornerShape(10.dp))
+                        .padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "◇  Tool Deck",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier =
+                        Modifier.weight(1f, fill = false).padding(vertical = 5.dp).semantics {
+                            heading()
+                            liveRegion = LiveRegionMode.Polite
+                        },
+                )
+                com.dessalines.thumbkey.updates.ReleaseLed()
+            }
         } else {
             Text(
                 text = if (pickerOpen) "◇  Tool Deck" else "‹  ${page.title}",

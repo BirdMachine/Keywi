@@ -31,7 +31,10 @@ internal fun ReleaseLedSettings() {
     }
     Column(gemSectionModifier(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("Release LED", style = MaterialTheme.typography.titleLarge)
-        Text("A tiny light on the keyboard for new releases. Optional online checks contact only the selected release source, never sending what you type.")
+        Text(
+            "A tiny light in the app header and Tool Deck title for new releases. " +
+                "Optional online checks contact only the selected release source, never sending what you type.",
+        )
         GemNavigationPreference(
             title = { Text("Show release LED") },
             showChevron = false,
