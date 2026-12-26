@@ -21,6 +21,115 @@ data class StringPaletteCategory(
 )
 
 object KaomojiLibrary {
+    /** Additional release presets, kept separate so saved collections can receive only new items. */
+    internal val expansion: Map<String, List<StringPaletteItem>> =
+        mapOf(
+            "happy" to
+                listOf(
+                    item("(^_^)", "smile", "happy"),
+                    item("(≧▽≦)", "laugh", "excited"),
+                    item("(*´▽`*)", "delight", "smile"),
+                    item("ヽ(◕‿◕)ノ", "welcome", "wave"),
+                    item("(๑˃̵ᴗ˂̵)و", "yay", "victory"),
+                    item("(｡◕‿◕｡)", "happy", "cute"),
+                    item("(⌒‿⌒)", "grin", "calm"),
+                    item("ヽ(*⌒▽⌒*)ﾉ", "celebration", "hooray"),
+                    item("☆(≧ω≦)☆", "sparkle", "excited"),
+                    item("٩(ˊᗜˋ*)و", "cheer", "yay"),
+                ),
+            "affection" to
+                listOf(
+                    item("( ´ ▽ ` )♡", "affection", "heart"),
+                    item("(≧◡≦) ♡", "love", "cute"),
+                    item("(づ◕ᴗ◕)づ", "hug", "comfort"),
+                    item("( ˶ˆᗜˆ˵ )", "blush", "cute"),
+                    item("(｡♥‿♥｡)", "heart eyes", "love"),
+                    item("♡(˶˘ ³˘˶)", "kiss", "blush"),
+                    item("(つ´ω`)つ", "hug", "support"),
+                    item("(人´∀`)♡", "thanks", "love"),
+                    item("♡(｡- ω -｡)", "fond", "sleepy"),
+                    item("( ˘͈ ᵕ ˘͈ ♡)", "adoration", "soft"),
+                ),
+            "smug" to
+                listOf(
+                    item(">:3", "mischief", "smug"),
+                    item(":3", "cat smile", "cute"),
+                    item("(¬_¬ )", "side-eye", "skeptical"),
+                    item("(￣ー￣)", "smirk", "calm"),
+                    item("( •̀ ω •́ )✧", "proud", "sparkle"),
+                    item("(ツ)", "casual", "smile"),
+                    item("( ･ิω･ิ)", "smug", "mischief"),
+                    item("(-‿◦)", "wink", "smirk"),
+                    item("(￣^￣)ゞ", "salute", "proud"),
+                    item("(¬ᴗ¬)", "scheming", "mischief"),
+                ),
+            "chaos" to
+                listOf(
+                    item("（ノ°□°）ノ", "panic", "chaos"),
+                    item("ヽ(°〇°)ﾉ", "alarm", "surprise"),
+                    item("┻━┻ ︵ ＼(°□°)/", "flip", "table"),
+                    item("ε=ε=┌( >_<)┘", "run", "escape"),
+                    item("(((o(*°▽°*)o)))", "hyper", "excited"),
+                    item("(ﾉ｀□´)ﾉ⌒┫", "throw", "chaos"),
+                    item("ヽ(°◇° ; )ﾉ", "panic", "confusion"),
+                    item("／(≧口≦)＼", "scream", "chaos"),
+                    item("⌐■_■", "cool", "glasses"),
+                    item("(ง •̀_•́)ง", "ready", "fight"),
+                ),
+            "sad" to
+                listOf(
+                    item("Q_Q", "cry", "sad"),
+                    item("(T_T)", "cry", "tears"),
+                    item("(；ω；)", "sad", "cry"),
+                    item("(｡•́ - •̀｡)", "pout", "sad"),
+                    item("(╯︵╰,)", "downcast", "sad"),
+                    item("(つ﹏⊂)", "hide", "cry"),
+                    item("（；へ：）", "tears", "sad"),
+                    item("(´；д；`)", "sobbing", "cry"),
+                    item("( •́ ᴖ •̀ )", "sad", "pout"),
+                    item("(｡•́︿•̀｡)♡", "comfort", "sad"),
+                ),
+            "angry" to
+                listOf(
+                    item("(-_-#)", "annoyed", "anger"),
+                    item("(｀Д´)", "shout", "angry"),
+                    item("( `ε´ )", "pout", "angry"),
+                    item("٩(๑`^´๑)۶", "furious", "rage"),
+                    item("(งಠ_ಠ)ง", "ready", "fight"),
+                    item("( •̀へ•́ )", "determined", "angry"),
+                    item("(¬､¬)", "irritated", "side-eye"),
+                    item("＼(｀ロ´)／", "yelling", "angry"),
+                    item("(╬ Ò﹏Ó)", "rage", "frustrated"),
+                    item("(￣ε￣＃)", "annoyed", "pout"),
+                ),
+            "animals" to
+                listOf(
+                    item("(•ө•)", "bird", "birb"),
+                    item("₍ᐢ. ̫.ᐢ₎", "rabbit", "bunny"),
+                    item("(=｀ω´=)", "cat", "grumpy"),
+                    item("ʕง•ᴥ•ʔง", "bear", "fight"),
+                    item("꒰ᐢ. .ᐢ꒱", "bunny", "cute"),
+                    item("ᕦ(•ө•)ᕤ", "bird", "strong"),
+                    item("(•ө•)ﾉ", "bird", "wave"),
+                    item("(=ↀωↀ=)", "cat", "wide eyes"),
+                    item("U´ᴥ`U", "dog", "happy"),
+                    item("(°ө°)", "bird", "surprised"),
+                ),
+            "shrug" to
+                listOf(
+                    item("._.", "blank", "awkward"),
+                    item("(・_・)", "neutral", "react"),
+                    item("(・・;)", "sweat", "awkward"),
+                    item("(・・?)", "question", "confused"),
+                    item("(⊙口⊙)", "shock", "surprise"),
+                    item("(－_－) zzZ", "sleepy", "tired"),
+                    item("(￣o￣) . z Z", "yawn", "sleepy"),
+                    item("m(_ _)m", "bow", "sorry"),
+                    item("(人´ω`)", "please", "thanks"),
+                    item("(・ω・ )", "curious", "ponder"),
+                ),
+        )
+
     val categories: List<StringPaletteCategory> =
         listOf(
             StringPaletteCategory(
@@ -128,7 +237,9 @@ object KaomojiLibrary {
                         item("(・・ ) ?", "confused", "react"),
                     ),
             ),
-        )
+        ).map { category ->
+            category.copy(items = category.items + expansion[category.id].orEmpty())
+        }
 
     val allItems: List<StringPaletteItem>
         get() = categories.flatMap(StringPaletteCategory::items)
