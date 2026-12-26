@@ -106,7 +106,8 @@ class ToolDeckTest {
                     .compress(Bitmap.CompressFormat.PNG, 100, it)
             }
         }
-        val originalTitle = compose.onNodeWithText("‹  Unicode library").fetchSemanticsNode().boundsInRoot
+        val capsule = compose.onNodeWithTag("toolbar-title-capsule", useUnmergedTree = true)
+        val originalTitle = capsule.fetchSemanticsNode().boundsInRoot
         capture("tool")
         compose.onNodeWithContentDescription("Unicode library, page 2 of 3").performTouchInput { click() }
         compose.mainClock.advanceTimeBy(600)
@@ -114,11 +115,11 @@ class ToolDeckTest {
         val deckTitle = compose.onNodeWithText("◇  Tool Deck")
         val close = compose.onNodeWithContentDescription("Close tool picker")
         deckTitle.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
-        assertEquals(originalTitle, deckTitle.fetchSemanticsNode().boundsInRoot)
-        assertTrue(deckTitle.fetchSemanticsNode().boundsInRoot.right <= close.fetchSemanticsNode().boundsInRoot.left)
+        assertEquals(originalTitle, capsule.fetchSemanticsNode().boundsInRoot)
+        assertTrue(capsule.fetchSemanticsNode().boundsInRoot.right <= close.fetchSemanticsNode().boundsInRoot.left)
         capture("320-dark")
         compose.runOnIdle { width = 200; dark = false }
-        assertTrue(deckTitle.fetchSemanticsNode().boundsInRoot.right <= close.fetchSemanticsNode().boundsInRoot.left)
+        assertTrue(capsule.fetchSemanticsNode().boundsInRoot.right <= close.fetchSemanticsNode().boundsInRoot.left)
         capture("compact-light")
         close.performTouchInput { click() }
         compose.mainClock.advanceTimeBy(600)

@@ -56,6 +56,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -701,6 +702,7 @@ internal fun SuggestionToolbarContent(
                     Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 6.dp)
+                        .testTag("toolbar-title-capsule")
                         .then(if (!pickerOpen && onReturnToKeyboard != null) Modifier.clickable(
                             onClickLabel = "Return to keyboard", onClick = onReturnToKeyboard,
                         ) else Modifier)
