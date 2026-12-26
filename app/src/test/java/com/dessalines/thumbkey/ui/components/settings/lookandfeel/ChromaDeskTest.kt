@@ -18,6 +18,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -208,13 +209,14 @@ class ChromaDeskTest {
         }
     }
 
-    @Config(qualifiers = "w320dp-h520dp")
+    @Config(qualifiers = "w320dp-h400dp")
     @Test fun narrowHistoryScrollsWithoutHidingApplyOrCancel() {
         val colors = (0..11).map { 0x80112200.toInt() + it }
         colors.asReversed().forEach { ChromaRecentColors.record(context, it) }
         show()
         compose.onNodeWithText("Scroll ↓").assertIsDisplayed()
-        compose.onNodeWithTag("chroma-recent-colors").performScrollTo()
+        val row = compose.onNodeWithTag("chroma-recent-colors")
+        if (!row.isDisplayed()) row.performScrollTo()
         val last = compose.onNodeWithContentDescription("Recent color #8011220B, opacity 50 percent")
         last.performScrollTo().assertIsDisplayed().performClick()
         last.assertIsSelected()
