@@ -218,7 +218,7 @@ object ThemeEngine {
     }
 
     /** Built-ins are immutable templates. Editing one always forks through beginEditing(). */
-    fun builtInThemes(): List<ThemeDocument> = listOf(neonAviaryTheme())
+    fun builtInThemes(): List<ThemeDocument> = listOf(neonAviaryTheme(), prismTideTheme())
 
     fun listThemes(context: Context): List<ThemeDocument> {
         ensureMigrated(context)
@@ -647,6 +647,13 @@ object ThemeEngine {
             keys = KeyThemeState(),
             suggestionLozenges = SuggestionLozengeThemeState(),
             accentFeedback = AccentFeedbackConfig(),
+        )
+
+    private fun prismTideTheme(): ThemeDocument =
+        defaultCustom().copy(
+            id = "builtin-prism-tide",
+            name = "Prism Tide",
+            backdrop = PrismTideBackdrop.state(),
         )
 
     private fun neonAviaryTheme(): ThemeDocument {

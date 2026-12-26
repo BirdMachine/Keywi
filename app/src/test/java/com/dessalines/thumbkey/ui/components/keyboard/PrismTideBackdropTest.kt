@@ -1,0 +1,84 @@
+package com.dessalines.thumbkey.ui.components.keyboard
+
+import android.app.Application
+import android.content.Context
+import android.net.Uri
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertThrows
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.zip.ZipInputStream
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
+class PrismTideBackdropTest {
+    private val context get() = RuntimeEnvironment.getApplication()
+
+    @Before
+    fun clearAppearance() {
+        listOf("birdie_backdrop_theme", "birdie_toolbar_theme", "keywi_theme_engine").forEach {
+            context.getSharedPreferences(it, Context.MODE_PRIVATE).edit().clear().commit()
+        }
+        File(context.filesDir, "themes").deleteRecursively()
+    }
+
+    @Test
+    fun freshDefaultsAnimateOnlyKeyboardAndDoNotMigrateGifToToolbar() {
+        PrismTideBackdrop.initializeIfFresh(context, firstInstall = true)
+        assertEquals(BackdropMode.COLORFUL, ToolbarThemePreferences.load(context).mode)
+        assertEquals(BackdropMode.GIF, BackdropThemePreferences.load(context).mode)
+        assertEquals(BIRDIE_RAINBOW_BACKDROP.stops, BackdropThemePreferences.load(context).stops)
+        assertTrue(PrismTideBackdrop.isPackagedUri(Uri.parse(BackdropThemePreferences.load(context).mediaUri)))
+        BackdropThemePreferences.save(context, BackdropThemePreferences.stateForPreset(BackdropPreset.SINEBOW))
+        PrismTideBackdrop.initializeIfFresh(context, firstInstall = true)
+        assertEquals(BackdropPreset.SINEBOW, BackdropThemePreferences.load(context).preset)
+    }
+
+    @Test
+    fun updateAndExistingPreferencesAreNotOverwritten() {
+        PrismTideBackdrop.initializeIfFresh(context, firstInstall = false)
+        assertTrue(context.getSharedPreferences("birdie_backdrop_theme", 0).all.isEmpty())
+        val existing = BackdropThemePreferences.stateForPreset(BackdropPreset.SINEBOW)
+        BackdropThemePreferences.save(context, existing)
+        PrismTideBackdrop.initializeIfFresh(context, firstInstall = true)
+        assertEquals(existing, BackdropThemePreferences.load(context))
+        assertTrue(context.getSharedPreferences("birdie_toolbar_theme", 0).all.isEmpty())
+    }
+
+    @Test
+    fun builtInPackExportsRealGifAndRoundTripsWithoutPlatformUri() {
+        val theme = ThemeEngine.builtInThemes().single { it.name == "Prism Tide" }
+        assertEquals(BackdropMode.GIF, theme.backdrop.mode)
+        assertEquals(BackdropMode.COLORFUL, theme.toolbar.mode)
+        assertTrue(ThemeEngine.missingAssets(context, theme).isEmpty())
+        val original = PrismTideBackdrop.open(context).use { it.readBytes() }
+        assertEquals("GIF89a", original.take(6).toByteArray().toString(Charsets.US_ASCII))
+        assertTrue(original.size < 1_300_000)
+        val zip = ByteArrayOutputStream()
+        ThemeEngine.exportPackage(context, theme, zip)
+        var found = false
+        ZipInputStream(ByteArrayInputStream(zip.toByteArray())).use { input ->
+            while (true) {
+                val entry = input.nextEntry ?: break
+                if (entry.name.endsWith(".gif")) found = original.contentEquals(input.readBytes())
+            }
+        }
+        assertTrue(found)
+        val imported = ThemeEngine.importPackageIntoLibrary(context, ByteArrayInputStream(zip.toByteArray())).getOrThrow()
+        assertTrue(imported.backdrop.mediaUri!!.startsWith("assets/"))
+        assertTrue(ThemeEngine.missingAssets(context, imported).isEmpty())
+        assertFalse(ThemeAssetStore.readable(context, CUSTOM_THEME_ID, "android.resource://other.app/raw/private"))
+        assertThrows(IllegalArgumentException::class.java) {
+            ThemeAssetStore.copy(context, CUSTOM_THEME_ID, "android.resource://other.app/raw/private", CUSTOM_THEME_ID)
+        }
+    }
+}
