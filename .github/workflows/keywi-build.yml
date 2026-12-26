@@ -28,6 +28,10 @@ jobs:
       KEYWI_DEBUG_STORE_PASSWORD: keywi-debug
       KEYWI_DEBUG_KEY_ALIAS: keywi-debug
       KEYWI_DEBUG_KEY_PASSWORD: keywi-debug
+      # Runtime Maven artifact used by Robolectric 4.17 for SDK 34 tests.
+      # Update both values when upgrading Robolectric or the tested SDK.
+      ROBOLECTRIC_VERSION: "4.17"
+      ROBOLECTRIC_SDK_ARTIFACT: 14-robolectric-10818077-i7
 
     steps:
       - name: Check out repository
@@ -63,8 +67,42 @@ jobs:
       - name: Test release notes generator
         run: python3 -m unittest discover -s scripts -p 'test_keywi_release_notes.py'
 
+      # Robolectric fetches its framework jar into ~/.m2 at test runtime,
+      # outside Gradle's dependency cache. Restore only the immutable artifact.
+      - name: Restore Robolectric SDK runtime
+        id: robolectric-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: |
+            ~/.m2/repository/org/robolectric/android-all-instrumented/${{ env.ROBOLECTRIC_SDK_ARTIFACT }}/android-all-instrumented-${{ env.ROBOLECTRIC_SDK_ARTIFACT }}.jar
+            ~/.m2/repository/org/robolectric/android-all-instrumented/${{ env.ROBOLECTRIC_SDK_ARTIFACT }}/android-all-instrumented-${{ env.ROBOLECTRIC_SDK_ARTIFACT }}.jar.sha512
+            ~/.m2/repository/org/robolectric/android-all-instrumented/${{ env.ROBOLECTRIC_SDK_ARTIFACT }}/android-all-instrumented-${{ env.ROBOLECTRIC_SDK_ARTIFACT }}.pom
+            ~/.m2/repository/org/robolectric/android-all-instrumented/${{ env.ROBOLECTRIC_SDK_ARTIFACT }}/android-all-instrumented-${{ env.ROBOLECTRIC_SDK_ARTIFACT }}.pom.sha512
+          key: robolectric-runtime-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.ROBOLECTRIC_VERSION }}-${{ env.ROBOLECTRIC_SDK_ARTIFACT }}
+
+      - name: Verify restored Robolectric SDK runtime
+        if: steps.robolectric-cache.outputs.cache-hit == 'true'
+        run: python3 .github/scripts/verify-robolectric-cache.py "$ROBOLECTRIC_SDK_ARTIFACT"
+
       - name: Run unit tests
         run: ./gradlew testDebugUnitTest
+
+      # On a cold cache the unchanged Robolectric resolver downloads and validates
+      # these files itself. Only successful trusted push builds seed a shared cache.
+      - name: Verify fresh Robolectric SDK runtime
+        if: success() && github.event_name == 'push' && (github.ref == 'refs/heads/Dev' || github.ref == 'refs/heads/main') && steps.robolectric-cache.outputs.cache-hit != 'true'
+        run: python3 .github/scripts/verify-robolectric-cache.py "$ROBOLECTRIC_SDK_ARTIFACT"
+
+      - name: Save Robolectric SDK runtime
+        if: success() && github.event_name == 'push' && (github.ref == 'refs/heads/Dev' || github.ref == 'refs/heads/main') && steps.robolectric-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: |
+            ~/.m2/repository/org/robolectric/android-all-instrumented/${{ env.ROBOLECTRIC_SDK_ARTIFACT }}/android-all-instrumented-${{ env.ROBOLECTRIC_SDK_ARTIFACT }}.jar
+            ~/.m2/repository/org/robolectric/android-all-instrumented/${{ env.ROBOLECTRIC_SDK_ARTIFACT }}/android-all-instrumented-${{ env.ROBOLECTRIC_SDK_ARTIFACT }}.jar.sha512
+            ~/.m2/repository/org/robolectric/android-all-instrumented/${{ env.ROBOLECTRIC_SDK_ARTIFACT }}/android-all-instrumented-${{ env.ROBOLECTRIC_SDK_ARTIFACT }}.pom
+            ~/.m2/repository/org/robolectric/android-all-instrumented/${{ env.ROBOLECTRIC_SDK_ARTIFACT }}/android-all-instrumented-${{ env.ROBOLECTRIC_SDK_ARTIFACT }}.pom.sha512
+          key: ${{ steps.robolectric-cache.outputs.cache-primary-key }}
 
       - name: Upload HK render review
         if: always()
