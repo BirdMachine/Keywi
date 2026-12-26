@@ -262,6 +262,7 @@ fun KeyboardScreen(
     val soundOnTap = (settings?.soundOnTap ?: DEFAULT_SOUND_ON_TAP).toBool()
     val hideLetters = (settings?.hideLetters ?: DEFAULT_HIDE_LETTERS).toBool()
     val hideSymbols = (settings?.hideSymbols ?: DEFAULT_HIDE_SYMBOLS).toBool()
+    val showControlLegends = rememberControlLegendsEnabled()
     val keywiEnabled = KeywiAppearancePreferences.load(ctx) && KeywiPowerPreferences.advancedThemingEnabled
     val backdropEnabled =
         keywiEnabled && (settings?.backdropEnabled ?: DEFAULT_BACKDROP_ENABLED).toBool()
@@ -392,6 +393,7 @@ fun KeyboardScreen(
                                     hideLetters = hideLetters,
                                     hideSymbols = hideSymbols,
                                     hideSwipeHints = activeBoard?.showHints == false,
+                                    showControlLegends = showControlLegends,
                                     capsLock = capsLock,
                                     animationSpeed = settings?.animationSpeed ?: DEFAULT_ANIMATION_SPEED,
                                     animationHelperSpeed = settings?.animationHelperSpeed ?: DEFAULT_ANIMATION_HELPER_SPEED,
@@ -550,6 +552,7 @@ fun KeyboardScreen(
                                     hideLetters = hideLetters,
                                     hideSymbols = hideSymbols,
                                     hideSwipeHints = activeBoard?.showHints == false,
+                                    showControlLegends = showControlLegends,
                                     capsLock = capsLock,
                                     animationSpeed = settings?.animationSpeed ?: DEFAULT_ANIMATION_SPEED,
                                     animationHelperSpeed = settings?.animationHelperSpeed ?: DEFAULT_ANIMATION_HELPER_SPEED,
@@ -809,6 +812,7 @@ fun KeyboardScreen(
                                     hideLetters = hideLetters,
                                     hideSymbols = hideSymbols,
                                     hideSwipeHints = activeBoard?.showHints == false,
+                                    showControlLegends = showControlLegends,
                                     capsLock = capsLock,
                                     animationSpeed = settings?.animationSpeed ?: DEFAULT_ANIMATION_SPEED,
                                     animationHelperSpeed = settings?.animationHelperSpeed ?: DEFAULT_ANIMATION_HELPER_SPEED,
