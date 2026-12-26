@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Diamond
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.MaterialTheme
@@ -42,11 +43,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.dessalines.thumbkey.MainActivity
@@ -239,6 +244,9 @@ fun openKeywiSettings(
     }.onFailure { Toast.makeText(context, "Could not open Keywi settings", Toast.LENGTH_SHORT).show() }
 }
 
+/** Active suggestions have stronger contrast regardless of selected tool or icon color. */
+internal fun toolbarSuggestionOpacity(enabled: Boolean): Float = if (enabled) 1f else .68f
+
 @Composable
 fun ToolbarCycler(
     page: ToolbarPage,
@@ -352,6 +360,8 @@ fun ToolbarCycler(
                 .width(54.dp)
                 .fillMaxHeight()
                 .semantics {
+                    role = Role.Button
+                    stateDescription = if (enabled) "Suggestions on" else "Suggestions off"
                     contentDescription = if (pickerOpen) "Close tool picker" else "${page.title}, page ${(visiblePages.indexOf(page) + 1).coerceAtLeast(1)} of ${visiblePages.size}"
                     onClick(if (pickerOpen) "Close tool picker" else if (legacySingleTap || togglePicker == null) "Toggle suggestions" else "Open tool picker") {
                         interactionRevision++
@@ -431,7 +441,9 @@ fun ToolbarCycler(
     ) {
         Box(contentAlignment = Alignment.Center) {
             val light = toolbarIconIsLight(iconStyle, iconBackground)
-            val tint = (if (light) Color.White else Color.Black).copy(alpha = if (enabled || page != ToolbarPage.CHARACTERS) 1f else .65f)
+            val contrast = if (light) Color.White else Color.Black
+            val suggestionTint = contrast.copy(alpha = toolbarSuggestionOpacity(enabled))
+            val showPickerCue = !pickerOpen && !legacySingleTap && togglePicker != null
             val keys = KeyThemePreferences.current
             val flashColor = if (!KeywiPowerPreferences.advancedThemingEnabled) MaterialTheme.colorScheme.primary else
                 when (keys.borderStyle) {
@@ -439,13 +451,40 @@ fun ToolbarCycler(
                     KeyBorderStyle.SOLID -> keys.borderColor
                     else -> MaterialTheme.colorScheme.primary
                 }
-            Box(
-                Modifier.size(30.dp).clip(CircleShape)
-                    .background(if (interacting) flashColor.copy(alpha = .32f) else
-                        (if (light) Color.Black else Color.White).copy(alpha = .35f))
-                    .border(1.dp, if (interacting) flashColor else tint.copy(alpha = .55f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) { Icon(if (pickerOpen) Icons.Outlined.Close else Icons.Outlined.Diamond, null, Modifier.size(21.dp), tint = tint) }
+            // The chevron belongs to the same gesture target, not a separate tiny button.
+            // Leave the existing page pips room at the far edge of the 54dp cycler.
+            Row(
+                modifier =
+                    Modifier
+                        .padding(end = if (showPickerCue) 6.dp else 0.dp)
+                        .size(width = if (showPickerCue) 36.dp else 30.dp, height = 30.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (interacting) flashColor.copy(alpha = .32f) else
+                                (if (light) Color.Black else Color.White).copy(alpha = .35f),
+                        ).border(
+                            1.dp,
+                            if (interacting) flashColor else contrast.copy(alpha = if (enabled) .85f else .48f),
+                            CircleShape,
+                        ),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    if (pickerOpen) Icons.Outlined.Close else Icons.Outlined.Diamond,
+                    null,
+                    Modifier.size(if (showPickerCue) 19.dp else 21.dp).testTag("toolbar-diamond-glyph"),
+                    tint = if (pickerOpen) contrast else suggestionTint,
+                )
+                if (showPickerCue) {
+                    Icon(
+                        Icons.Filled.ExpandMore,
+                        null,
+                        Modifier.size(12.dp).testTag("toolbar-picker-cue"),
+                        tint = contrast,
+                    )
+                }
+            }
             Column(
                 modifier = Modifier.align(Alignment.CenterEnd).padding(end = 3.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
