@@ -51,6 +51,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.lerp
 import com.dessalines.thumbkey.IMEService
 import com.dessalines.thumbkey.effects.ActionSoundEngine
@@ -126,6 +127,7 @@ fun KeyboardKey(
     hideLetters: Boolean,
     hideSymbols: Boolean,
     hideSwipeHints: Boolean = false,
+    showControlLegends: Boolean = false,
     capsLock: Boolean,
     legendHeight: Int,
     legendWidth: Int,
@@ -1076,6 +1078,24 @@ fun KeyboardKey(
             radiusPercent,
         )
 
+    // Replacement tasks own their gesture; do not advertise a new native hint
+    // for a gesture which now runs a Tasker task instead.
+    val taskerRevision = TaskerKeyBindings.revision
+    val replacedDirections = remember(ctx, effectKeyId, taskerRevision, showControlLegends) {
+        if (showControlLegends) {
+            (SwipeDirection.entries.map { it.name } + "CENTER" + "HOLD").filter { direction ->
+                TaskerKeyBindings.get(ctx, effectKeyId, direction)?.mode ==
+                    com.dessalines.thumbkey.effects.TaskerBindingMode.REPLACE
+            }.toSet()
+        } else emptySet()
+    }
+    val slideHintAllowed = showControlLegends && (slideEnabled || slideHoldEnabled) &&
+        replacedDirections.none { it != "CENTER" && it != "HOLD" }
+    val hasCursorSlide = slideHintAllowed && key.slideType == SlideType.MOVE_CURSOR
+    fun showSwipeControl(direction: SwipeDirection): Boolean =
+        showControlLegends && direction.name !in replacedDirections &&
+            controlLegendSwipeReachable(direction, key.swipeType, ghostKey != null)
+
     CompositionLocalProvider(LocalKeyGlyphColor provides if (appearanceEnabled) keyTheme.glyphColor else null) {
     Box(
         modifier = keyboardKeyModifier,
@@ -1088,7 +1108,7 @@ fun KeyboardKey(
             if (!hideSwipeHints) {
                 TaskerCommandLegend(effectKeyId, "TOP_LEFT", ((keySize - keyBorderWidth) * .28).dp) {
                     key.getSwipe(SwipeDirection.TOP_LEFT)?.let {
-                        KeyText(it, (keySize - keyBorderWidth).dp, hideLetters, hideSymbols, capsLock)
+                        KeyText(it, (keySize - keyBorderWidth).dp, hideLetters, hideSymbols, capsLock, showSwipeControl(SwipeDirection.TOP_LEFT))
                     }
                 }
             }
@@ -1101,7 +1121,7 @@ fun KeyboardKey(
             if (!hideSwipeHints) {
                 TaskerCommandLegend(effectKeyId, "TOP", ((keySize - keyBorderWidth) * .28).dp) {
                     key.getSwipe(SwipeDirection.TOP)?.let {
-                        KeyText(it, (keySize - keyBorderWidth).dp, hideLetters, hideSymbols, capsLock)
+                        KeyText(it, (keySize - keyBorderWidth).dp, hideLetters, hideSymbols, capsLock, showSwipeControl(SwipeDirection.TOP))
                     }
                 }
             }
@@ -1114,7 +1134,7 @@ fun KeyboardKey(
             if (!hideSwipeHints) {
                 TaskerCommandLegend(effectKeyId, "TOP_RIGHT", ((keySize - keyBorderWidth) * .28).dp) {
                     key.getSwipe(SwipeDirection.TOP_RIGHT)?.let {
-                        KeyText(it, (keySize - keyBorderWidth).dp, hideLetters, hideSymbols, capsLock)
+                        KeyText(it, (keySize - keyBorderWidth).dp, hideLetters, hideSymbols, capsLock, showSwipeControl(SwipeDirection.TOP_RIGHT))
                     }
                 }
             }
@@ -1127,8 +1147,11 @@ fun KeyboardKey(
             if (!hideSwipeHints) {
                 TaskerCommandLegend(effectKeyId, "LEFT", ((keySize - keyBorderWidth) * .28).dp) {
                     key.getSwipe(SwipeDirection.LEFT)?.let {
-                        KeyText(it, (keySize - keyBorderWidth).dp, hideLetters, hideSymbols, capsLock)
-                    }
+                        KeyText(it, (keySize - keyBorderWidth).dp, hideLetters, hideSymbols, capsLock, showSwipeControl(SwipeDirection.LEFT))
+                    } ?: if (hasCursorSlide) {
+                        val legend = ControlLegend("←", "Slide cursor left")
+                        ControlFallbackText(legend, (keySize - keyBorderWidth).dp, LocalKeyGlyphColor.current ?: MaterialTheme.colorScheme.onSurface)
+                    } else Unit
                 }
             }
         }
@@ -1138,7 +1161,7 @@ fun KeyboardKey(
             verticalInset = 0.dp,
         ) {
             TaskerCommandLegend(effectKeyId, "CENTER", ((keySize - keyBorderWidth) * .4).dp) {
-                KeyText(key.center, (keySize - keyBorderWidth).dp, hideLetters, hideSymbols, capsLock)
+                KeyText(key.center, (keySize - keyBorderWidth).dp, hideLetters, hideSymbols, capsLock, showControlLegends && "CENTER" !in replacedDirections)
             }
         }
 
@@ -1150,8 +1173,11 @@ fun KeyboardKey(
             if (!hideSwipeHints) {
                 TaskerCommandLegend(effectKeyId, "RIGHT", ((keySize - keyBorderWidth) * .28).dp) {
                     key.getSwipe(SwipeDirection.RIGHT)?.let {
-                        KeyText(it, (keySize - keyBorderWidth).dp, hideLetters, hideSymbols, capsLock)
-                    }
+                        KeyText(it, (keySize - keyBorderWidth).dp, hideLetters, hideSymbols, capsLock, showSwipeControl(SwipeDirection.RIGHT))
+                    } ?: if (hasCursorSlide) {
+                        val legend = ControlLegend("→", "Slide cursor right")
+                        ControlFallbackText(legend, (keySize - keyBorderWidth).dp, LocalKeyGlyphColor.current ?: MaterialTheme.colorScheme.onSurface)
+                    } else Unit
                 }
             }
         }
@@ -1163,7 +1189,7 @@ fun KeyboardKey(
             if (!hideSwipeHints) {
                 TaskerCommandLegend(effectKeyId, "BOTTOM_LEFT", ((keySize - keyBorderWidth) * .28).dp) {
                     key.getSwipe(SwipeDirection.BOTTOM_LEFT)?.let {
-                        KeyText(it, (keySize - keyBorderWidth).dp, hideLetters, hideSymbols, capsLock)
+                        KeyText(it, (keySize - keyBorderWidth).dp, hideLetters, hideSymbols, capsLock, showSwipeControl(SwipeDirection.BOTTOM_LEFT))
                     }
                 }
             }
@@ -1176,7 +1202,7 @@ fun KeyboardKey(
             if (!hideSwipeHints) {
                 TaskerCommandLegend(effectKeyId, "BOTTOM", ((keySize - keyBorderWidth) * .28).dp) {
                     key.getSwipe(SwipeDirection.BOTTOM)?.let {
-                        KeyText(it, (keySize - keyBorderWidth).dp, hideLetters, hideSymbols, capsLock)
+                        KeyText(it, (keySize - keyBorderWidth).dp, hideLetters, hideSymbols, capsLock, showSwipeControl(SwipeDirection.BOTTOM))
                     }
                 }
             }
@@ -1189,7 +1215,7 @@ fun KeyboardKey(
             if (!hideSwipeHints) {
                 TaskerCommandLegend(effectKeyId, "BOTTOM_RIGHT", ((keySize - keyBorderWidth) * .28).dp) {
                     key.getSwipe(SwipeDirection.BOTTOM_RIGHT)?.let {
-                        KeyText(it, (keySize - keyBorderWidth).dp, hideLetters, hideSymbols, capsLock)
+                        KeyText(it, (keySize - keyBorderWidth).dp, hideLetters, hideSymbols, capsLock, showSwipeControl(SwipeDirection.BOTTOM_RIGHT))
                     }
                 }
             }
@@ -1250,6 +1276,7 @@ fun KeyText(
     hideLetters: Boolean,
     hideSymbols: Boolean,
     capsLock: Boolean,
+    showControlLegends: Boolean = false,
 ) {
     val color = LocalKeyGlyphColor.current ?: colorVariantToColor(colorVariant = key.color)
     if (key.action == KeyAction.CycleFeedbackMode) {
@@ -1275,18 +1302,14 @@ fun KeyText(
             isUpperCase = isUpperCase,
         )
 
-    val display =
-        if (capsLock) {
-            key.capsModeDisplay ?: key.display
-        } else {
-            key.display
-        }
+    val legend = if (showControlLegends) controlLegend(key.action) else null
+    val display = controlLegendDisplay(key, capsLock, showControlLegends)
 
     when (display) {
         is KeyDisplay.IconDisplay -> {
             Icon(
                 imageVector = display.icon,
-                contentDescription = display.icon.name,
+                contentDescription = legend?.description ?: display.icon.name,
                 tint = color,
                 modifier = Modifier.size(fontSize),
             )
@@ -1308,10 +1331,11 @@ fun KeyText(
                         hideSymbols
                     }
                 }
-            if (!hideKey) {
+            if ((!hideKey || legend != null) && display.text.isNotEmpty()) {
                 val spSize = fontSize.toPx.pxToSp
                 FittedGestureText(
                     label = display.text,
+                    accessibilityLabel = legend?.description ?: display.text,
                     style = androidx.compose.material3.LocalTextStyle.current.copy(
                         fontWeight = FontWeight.Bold,
                         fontFamily = display.fontFamily ?: androidx.compose.material3.LocalTextStyle.current.fontFamily,
@@ -1325,4 +1349,17 @@ fun KeyText(
 
         null -> {}
     }
+}
+
+/** A genuine slide action may exist even when its swipe slot is empty. */
+@Composable
+private fun ControlFallbackText(legend: ControlLegend, keySize: Dp, color: Color) {
+    val size = (keySize.value * .22f).coerceAtLeast(6f).sp
+    FittedGestureText(
+        label = legend.label,
+        accessibilityLabel = legend.description,
+        style = androidx.compose.material3.LocalTextStyle.current.copy(
+            color = color, fontSize = size, lineHeight = size, fontWeight = FontWeight.Bold,
+        ),
+    )
 }

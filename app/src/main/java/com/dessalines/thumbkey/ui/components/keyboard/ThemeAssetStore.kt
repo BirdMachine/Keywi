@@ -63,7 +63,7 @@ object ThemeAssetStore {
             }
         val assets = File(directory(context, destinationId), "assets").apply { check(mkdirs() || isDirectory) }
         val suffix =
-            (extension ?: sourceUri.lastPathSegment?.substringAfterLast('.', "") ?: "")
+            (extension ?: PrismTideBackdrop.extension(sourceUri) ?: sourceUri.lastPathSegment?.substringAfterLast('.', "") ?: "")
                 .lowercase()
                 .takeIf { it.matches(Regex("[a-z0-9]{1,8}")) } ?: "bin"
         if (sourceUri.scheme == "file") {
@@ -78,13 +78,25 @@ object ThemeAssetStore {
                     "file" -> {
                         val file = File(requireNotNull(sourceUri.path)).canonicalFile
                         // Legacy private files and picker copies are supported, not arbitrary private data.
-                        val allowed = listOf(File(context.filesDir, "themes"), File(context.filesDir, "keyboard-fonts"), context.cacheDir)
+                        val allowed = listOf(
+                            File(context.filesDir, "themes"),
+                            File(context.filesDir, "keyboard-fonts"),
+                            File(context.filesDir, "action-sounds"),
+                            File(context.filesDir, "action-gifs"),
+                            File(context.filesDir, "configuration-media"),
+                            context.cacheDir,
+                        )
                         require(
                             allowed.any {
                                 file.path.startsWith(it.canonicalPath + File.separator)
                             },
                         ) { "Asset is outside Keywi storage; select it with the file picker" }
                         file.inputStream()
+                    }
+
+                    "android.resource" -> {
+                        require(PrismTideBackdrop.isPackagedUri(sourceUri)) { "Unsupported packaged theme asset" }
+                        PrismTideBackdrop.open(context, sourceUri)
                     }
 
                     "content" -> {
@@ -119,6 +131,47 @@ object ThemeAssetStore {
         }
     }
 
+    /**
+     * Active sound/GIF preferences must not depend on a saved theme directory: selecting
+     * another legacy theme leaves feedback alone, and deleting the old theme must not break it.
+     * Content-addressed, app-private copies share Cloud Nest's configuration-media root.
+     */
+    fun copyForLiveEffect(
+        context: Context,
+        id: String,
+        reference: String,
+    ): String {
+        if (!reference.startsWith("assets/")) return reference // already a live preference or builtin
+        val source = assetFile(directory(context, id), reference)
+        val folder = File(context.filesDir, "configuration-media").apply { check(mkdirs() || isDirectory) }
+        val temporary = File.createTempFile("theme-effect-", ".tmp", folder)
+        try {
+            val digest = MessageDigest.getInstance("SHA-256")
+            var total = 0L
+            source.inputStream().use { input ->
+                temporary.outputStream().use { output ->
+                    val buffer = ByteArray(8192)
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        require(total <= MAX_ASSET_BYTES) { "Theme effect asset exceeds 64 MB" }
+                        digest.update(buffer, 0, count)
+                        output.write(buffer, 0, count)
+                    }
+                }
+            }
+            require(total > 0) { "Theme effect asset is empty" }
+            val hash = digest.digest().joinToString("") { "%02x".format(it) }
+            val suffix = source.extension.lowercase().takeIf { it.matches(Regex("[a-z0-9]{1,8}")) } ?: "bin"
+            val target = File(folder, "theme-$hash.$suffix")
+            if (!target.exists()) check(temporary.renameTo(target)) { "Could not install theme effect asset" }
+            return Uri.fromFile(target).toString()
+        } finally {
+            temporary.delete()
+        }
+    }
+
     fun readable(
         context: Context,
         id: String,
@@ -128,6 +181,8 @@ object ThemeAssetStore {
             val uri = Uri.parse(resolve(context, id, reference))
             if (uri.scheme == "file") {
                 File(requireNotNull(uri.path)).isFile
+            } else if (PrismTideBackdrop.isPackagedUri(uri)) {
+                PrismTideBackdrop.open(context, uri).use { true }
             } else if (uri.scheme == "content") {
                 context.contentResolver.openInputStream(uri)?.use { true } ?: false
             } else {

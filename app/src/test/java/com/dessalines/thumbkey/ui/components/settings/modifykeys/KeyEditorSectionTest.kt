@@ -40,7 +40,11 @@ class KeyEditorSectionTest {
         } as AppSettingsDao
         val viewModel = AppSettingsViewModel(AppSettingsRepository(dao))
         compose.setContent {
-            MaterialTheme { AdvancedKeyWordSelectionScreen(rememberNavController(), viewModel) }
+            MaterialTheme {
+                com.dessalines.thumbkey.ui.components.settings.GemSettingsTheme(
+                    enabled = true, dripEnabled = true, route = "advancedKeyWordSelection",
+                ) { AdvancedKeyWordSelectionScreen(rememberNavController(), viewModel) }
+            }
         }
         compose.onNodeWithText("Actions & values").performScrollTo().performClick()
         compose.onNodeWithTag("key-matrix:0:1").performScrollTo().performClick()

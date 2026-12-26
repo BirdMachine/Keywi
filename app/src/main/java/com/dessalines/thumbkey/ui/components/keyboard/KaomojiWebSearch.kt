@@ -9,6 +9,7 @@ import org.jsoup.Jsoup
 import org.jsoup.select.Selector
 import java.net.URI
 import java.net.URLEncoder
+import java.util.Locale
 import javax.net.ssl.HttpsURLConnection
 
 data class KaomojiSearchSource(
@@ -18,12 +19,14 @@ data class KaomojiSearchSource(
     val selector: String = "",
 ) {
     fun searchUrl(query: String): String {
-        val encoded = URLEncoder.encode(query.trim(), "UTF-8").replace("+", "%20")
+        // Emoji Combos uses case-sensitive lowercase path slugs. Preserve case for custom providers.
+        val term = query.trim().let { if (isEmojiCombos()) it.lowercase(Locale.ROOT) else it }
+        val encoded = URLEncoder.encode(term, "UTF-8").replace("+", "%20")
         return url.replace("%s", encoded)
     }
 
     fun isEmojiCombos(): Boolean = runCatching {
-        validateSearchUri(searchUrl("test")).host.lowercase() in setOf("emojicombos.com", "www.emojicombos.com")
+        validateSearchUri(url.replace("%s", "test")).host.lowercase(Locale.ROOT) in setOf("emojicombos.com", "www.emojicombos.com")
     }.getOrDefault(false)
 
     /** The provider flag follows the user-selected Keywi search mode. */

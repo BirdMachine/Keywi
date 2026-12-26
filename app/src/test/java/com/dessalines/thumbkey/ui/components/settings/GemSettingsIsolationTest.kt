@@ -6,8 +6,8 @@ import org.junit.Test
 
 class GemSettingsIsolationTest {
     @Test
-    fun matrixAndSetupKeepTheirOriginalTheme() {
-        assertFalse(usesGemSettingsTheme("advancedKeyWordSelection"))
+    fun setupKeepsItsIndependentTheme() {
+        assertTrue(usesGemSettingsTheme("advancedKeyWordSelection"))
         assertFalse(usesGemSettingsTheme("setup"))
         assertFalse(usesGemSettingsTheme(null))
     }

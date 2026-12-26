@@ -50,7 +50,7 @@ fun ThemeManagerScreen(navController: NavController) {
         } else {
             androidx.compose.material3.MaterialTheme.colorScheme.background
         },
-        topBar = { SimpleTopAppBar(text = "Theme manager", navController = navController) }) { padding ->
+        topBar = { SimpleTopAppBar(text = "Themes", navController = navController) }) { padding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),

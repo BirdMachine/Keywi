@@ -11,7 +11,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.TextFields
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.dessalines.thumbkey.R
+import com.dessalines.thumbkey.emoji.EmojiShortcodePreferences
 import com.dessalines.thumbkey.inputcontext.ContextEnginePreferences
 import com.dessalines.thumbkey.ui.components.keyboard.KaomojiLibrary
 import com.dessalines.thumbkey.ui.components.keyboard.KaomojiPreferences
@@ -52,8 +52,8 @@ fun AdvancedInputScreen(navController: NavController) {
                 MaterialTheme.colorScheme.background
             },
         topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text(stringResource(R.string.advanced_input)) },
+            com.dessalines.thumbkey.ui.components.settings.GemSettingsTopAppBar(
+                text = stringResource(R.string.advanced_input), navController = navController,
             )
         },
     ) { padding ->
@@ -84,7 +84,7 @@ fun AdvancedInputScreen(navController: NavController) {
                     onClick = { navController.navigate("otherSettings") },
                 )
                 Preference(
-                    title = { Text(stringResource(R.string.context_engine)) },
+                    title = { Text(stringResource(R.string.settings_entry_context)) },
                     summary = { Text(stringResource(R.string.context_engine_description)) },
                     icon = {
                         Icon(
@@ -117,6 +117,7 @@ fun ContextEngineScreen() {
     val initial = remember { ContextEnginePreferences.load(context) }
     var adaptToField by remember { mutableStateOf(initial.adaptToField) }
     var smartEnter by remember { mutableStateOf(initial.smartEnter) }
+    var emojiShortcodes by remember { mutableStateOf(EmojiShortcodePreferences.enabled(context)) }
     var suppressSensitiveSuggestions by remember { mutableStateOf(initial.suppressSensitiveSuggestions) }
     var preserveStructuredTokens by remember { mutableStateOf(initial.preserveEmailAndUrlTokens) }
 
@@ -130,9 +131,7 @@ fun ContextEngineScreen() {
                 MaterialTheme.colorScheme.background
             },
         topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text(stringResource(R.string.context_engine)) },
-            )
+            com.dessalines.thumbkey.ui.components.settings.GemSettingsStaticTopBar(stringResource(R.string.settings_entry_context))
         },
     ) { padding ->
         Column(
@@ -171,6 +170,15 @@ fun ContextEngineScreen() {
                         onCheckedChange = {
                             adaptToField = it
                             ContextEnginePreferences.setAdaptToField(context, it)
+                        },
+                    )
+                    ContextSwitchRow(
+                        title = "Type :: to find emoji",
+                        summary = "Type :: and a name to find emoji. Tap to replace the query; dismiss to keep text.",
+                        checked = emojiShortcodes,
+                        onCheckedChange = {
+                            emojiShortcodes = it
+                            EmojiShortcodePreferences.setEnabled(context, it)
                         },
                     )
                     ContextSwitchRow(

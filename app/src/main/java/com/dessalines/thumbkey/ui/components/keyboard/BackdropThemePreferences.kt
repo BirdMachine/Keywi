@@ -33,6 +33,7 @@ data class BackdropThemeState(
 
 object BackdropThemePreferences {
     fun load(context: Context): BackdropThemeState {
+        PrismTideBackdrop.initializeIfFresh(context)
         // Keep the independent key-surface/border renderer synchronized whenever the IME opens.
         KeyThemePreferences.load(context)
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

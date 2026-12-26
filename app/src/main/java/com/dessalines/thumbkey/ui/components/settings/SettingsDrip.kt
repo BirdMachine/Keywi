@@ -16,6 +16,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -29,6 +30,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -64,27 +66,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.max
 
-/** Shared artwork for modern settings, including the advanced theme editor. Legacy controls stay isolated. */
-fun usesSettingsDrip(route: String?): Boolean =
-    route in
-        setOf(
-            "settings",
-            "advancedLookAndFeel",
-            "advancedLookAndFeelEditor",
-            "themeBackground",
-            "themeSuggestions",
-            "themeKeys",
-            "themeTypography",
-            "themeTapEffects",
-            "typingOverlay",
-            "advancedPowerOptions",
-            "clipboardSettings",
-            "backupAndRestore",
-            "about",
-            "otherSettings",
-            "advancedInput",
-            "keypressEffects",
-        )
+/** All registered settings destinations share the same route-scoped artwork; setup is independent. */
+fun usesSettingsDrip(route: String?): Boolean = route == "settings" || settingsSectionForRoute(route) != null
 
 @androidx.annotation.ChecksSdkIntAtLeast(api = 31)
 fun settingsOpticsEnabled(
@@ -422,7 +405,10 @@ fun SettingsHomeHeader() {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text("A little keyboard atmosphere.", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-        Text("KEYWI ✦", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("KEYWI ✦", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            com.dessalines.thumbkey.updates.ReleaseLed(inHeader = true)
+        }
         Text("YOUR THEME, EVERYWHERE", style = MaterialTheme.typography.bodySmall)
     }
 }

@@ -28,6 +28,8 @@ Requested for the night flight on **2026-11-21**: make Keywi presentable and che
 
 ## Someday / Idea Incubator
 
+- **Kaomoji Workshop:** an offline quick-assembly composer inside the Kaomoji tool. Start from a compatible body/face template, select eyes, mouth, arms/ears/accessories and optional tropes (blush, tears, sparkles, wave, table flip), and preview the resulting Unicode string live. Allow asymmetric expressions, randomize a slot or whole face, undo/reset, manual text editing, one-tap insert and save to favorites/custom collections. Keep parts curated and compatibility-aware rather than blindly combining every Unicode scalar; accommodate spaces/combining marks and font support. Preserve existing library/search/favorites; keep this separate from the current release and larger redesign until chosen.
+
 - **Exotic sliders:** explore patterned and animated Android sliders with ticks, dots, crosshatching, diagonal stripes and other playful textures. Build on the existing slider-texture experiments rather than treating all patterned sliders as new work.
 - **Chronomusical sound synth:** let keyboard sounds evolve with time of day, day of the week or other configurable musical mappings.
 - **Keywi Everywhere — external API:** expose selected settings, actions and non-sensitive state/events to Tasker and other integrations. Never expose typed text or content.

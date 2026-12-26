@@ -46,4 +46,27 @@ class ToolPageManagerTest {
         compose.onNodeWithText("Restore", useUnmergedTree = true).performClick()
         compose.runOnIdle { assertTrue("FORMATTING" !in ToolPagePreferences.load(context).hiddenPages) }
     }
+
+    @Test fun directFormattingSectionIsImmediatelyReadyForReordering() {
+        val context = RuntimeEnvironment.getApplication()
+        val config = com.dessalines.thumbkey.ui.components.keyboard.ToolPageConfig(
+            formats = listOf("italic", "bold"),
+        )
+        ToolPagePreferences.save(context, config)
+        compose.setContent {
+            MaterialTheme(colorScheme = darkColorScheme()) {
+                Surface { ToolPageManagerScreen(initialSection = "formatting") }
+            }
+        }
+        compose.onNodeWithText("Formatting styles").performScrollTo().assertExists()
+        compose.onNodeWithContentDescription("Move 𝘐𝘵𝘢𝘭𝘪𝘤 down").performScrollTo().performClick()
+        compose.runOnIdle {
+            val saved = ToolPagePreferences.load(context)
+            assertTrue(saved.visibleFormats().first().id == "bold")
+            assertTrue(saved.formatCategories == config.formatCategories)
+        }
+        compose.onNodeWithText("‹ All tool pages").performScrollTo().performClick()
+        compose.onNodeWithText("Page order & visibility").assertExists()
+    }
+
 }

@@ -25,6 +25,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -56,6 +57,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -65,6 +67,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dessalines.thumbkey.IMEService
+import com.dessalines.thumbkey.inputcontext.ContextEnginePolicy
+import com.dessalines.thumbkey.inputcontext.ContextEnginePreferences
 import com.dessalines.thumbkey.diagnostics.KeywiDiagnostics
 import com.dessalines.thumbkey.effects.ActionSoundEngine
 import com.dessalines.thumbkey.effects.SoundEvent
@@ -356,7 +360,7 @@ private fun SuggestionLozengeSlot(
                             if (isCurrentWord) {
                                 theme.currentWordHighlightColor ?: newWordHighlightColor
                             } else {
-                                MaterialTheme.colorScheme.onSurface.copy(
+                                (KeyThemePreferences.current.glyphColor ?: MaterialTheme.colorScheme.onSurface).copy(
                                     alpha = if (isBest) 1f else 0.88f,
                                 )
                             },
@@ -385,6 +389,7 @@ private fun GemToolbarAction(
             Text(
                 label,
                 maxLines = 1,
+                color = if (KeywiPowerPreferences.advancedThemingEnabled) KeyThemePreferences.current.glyphColor ?: MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
@@ -400,6 +405,10 @@ fun SuggestionBarV2(
     onFancyOpen: () -> Unit = {},
     page: ToolbarPage = ToolbarPage.CHARACTERS,
     onPage: (ToolbarPage) -> Unit = {},
+    availablePages: List<ToolbarPage>? = null,
+    pickerOpen: Boolean = false,
+    onTogglePicker: (() -> Unit)? = null,
+    onDismissPicker: () -> Unit = {},
 ) {
     val suggestionScroll = rememberScrollState()
     LaunchedEffect(suggestionScroll, page) {
@@ -537,6 +546,8 @@ fun SuggestionBarV2(
                     page = page,
                     modifier = Modifier.weight(1f).fillMaxSize(),
                     onReturnToKeyboard = { onPage(ToolbarPage.CHARACTERS) },
+                    pickerOpen = pickerOpen,
+                    showReleaseLed = !privateField,
                 ) {
                     Row(
                         modifier =
@@ -619,6 +630,23 @@ fun SuggestionBarV2(
                     }
                 }
 
+                fun pageAllowedNow(): Boolean = page in availableToolbarPages(
+                    configured = ToolPagePreferences.load(ime).visiblePages(),
+                    canOfferInputPalettes = ContextEnginePolicy.evaluate(ime.inputContext, ContextEnginePreferences.load(ime)).canOfferInputPalettes,
+                )
+                ToolPageSettingsShortcut(
+                    page = page,
+                    pickerOpen = pickerOpen,
+                    pageAllowed = page != ToolbarPage.CHARACTERS && (availablePages?.contains(page) ?: pageAllowedNow()),
+                    onOpen = { route ->
+                        if (pageAllowedNow()) {
+                            PaletteSearchCapture.release(clear = true)
+                            onPage(ToolbarPage.CHARACTERS)
+                            openKeywiSettings(ime, route)
+                        }
+                    },
+                )
+
                 ToolbarCycler(
                     page = page,
                     enabled = enabled,
@@ -627,6 +655,10 @@ fun SuggestionBarV2(
                         SuggestionPreferences.setEnabled(ime, enabled)
                     },
                     onPage = onPage,
+                    availablePages = availablePages,
+                    pickerOpen = pickerOpen,
+                    onTogglePicker = onTogglePicker,
+                    onDismissPicker = onDismissPicker,
                 )
             }
         }
@@ -673,14 +705,44 @@ internal fun SuggestionToolbarContent(
     page: ToolbarPage,
     modifier: Modifier = Modifier,
     onReturnToKeyboard: (() -> Unit)? = null,
+    pickerOpen: Boolean = false,
+    showReleaseLed: Boolean = false,
     characterContent: @Composable () -> Unit,
 ) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        if (page == ToolbarPage.CHARACTERS) {
+        if (!pickerOpen && page == ToolbarPage.CHARACTERS) {
             characterContent()
+        } else if (pickerOpen && showReleaseLed) {
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 6.dp)
+                        .testTag("toolbar-title-capsule")
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = .78f), RoundedCornerShape(10.dp))
+                        .padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "◇  Tool Deck",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier =
+                        Modifier.weight(1f, fill = false).padding(vertical = 5.dp).semantics {
+                            heading()
+                            liveRegion = LiveRegionMode.Polite
+                        },
+                )
+                com.dessalines.thumbkey.updates.ReleaseLed()
+            }
         } else {
             Text(
-                text = "‹  ${page.title}",
+                text = if (pickerOpen) "◇  Tool Deck" else "‹  ${page.title}",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -691,7 +753,8 @@ internal fun SuggestionToolbarContent(
                     Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 6.dp)
-                        .then(if (onReturnToKeyboard != null) Modifier.clickable(
+                        .testTag("toolbar-title-capsule")
+                        .then(if (!pickerOpen && onReturnToKeyboard != null) Modifier.clickable(
                             onClickLabel = "Return to keyboard", onClick = onReturnToKeyboard,
                         ) else Modifier)
                         .background(MaterialTheme.colorScheme.surface.copy(alpha = .78f), RoundedCornerShape(10.dp))

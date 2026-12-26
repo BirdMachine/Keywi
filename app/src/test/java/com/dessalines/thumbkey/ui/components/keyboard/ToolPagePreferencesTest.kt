@@ -13,8 +13,16 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 class ToolPagePreferencesTest {
-    @Test fun defaultRotationPreservesTheExistingFourPages() {
-        assertEquals(listOf(ToolbarPage.CHARACTERS, ToolbarPage.FORMATTING, ToolbarPage.KAOMOJI, ToolbarPage.QUICK_SETTINGS), ToolPageConfig().visiblePages())
+    @Test fun defaultRotationIncludesUnicodeBeforeQuickSettings() {
+        assertEquals(listOf(ToolbarPage.CHARACTERS, ToolbarPage.FORMATTING, ToolbarPage.KAOMOJI, ToolbarPage.UNICODE, ToolbarPage.QUICK_SETTINGS), ToolPageConfig().visiblePages())
+    }
+
+    @Test fun olderSavedPageOrderKeepsExistingOrderAndAppendsUnicode() {
+        val old = ToolPagePreferences.decode("""{"pages":["KAOMOJI","CHARACTERS","FORMATTING","QUICK_SETTINGS","SNIPPETS"],"hiddenPages":["SNIPPETS"]}""")
+        assertEquals(
+            listOf(ToolbarPage.KAOMOJI, ToolbarPage.CHARACTERS, ToolbarPage.FORMATTING, ToolbarPage.QUICK_SETTINGS, ToolbarPage.UNICODE),
+            old.visiblePages(),
+        )
     }
 
     @Test fun editedCollectionsAndOptionsPersistAndRestoreIndependently() {
@@ -34,6 +42,48 @@ class ToolPagePreferencesTest {
         assertEquals(c.snippets, ToolPagePreferences.load(context).snippets)
         assertEquals(c.hiddenQuickTools, ToolPagePreferences.load(context).hiddenQuickTools)
         assertEquals(KaomojiLibrary.categories.size, restored.kaomoji.size)
+    }
+
+    @Test fun expandedKaomojiDefaultsAreDistinctSearchableAndRetainOriginalCategories() {
+        val items = KaomojiLibrary.allItems
+        assertEquals(121, items.size)
+        assertEquals(items.size, items.map { it.text }.toSet().size)
+        assertTrue(KaomojiLibrary.search("bird").any { it.text == "(•ө•)ﾉ" })
+        assertTrue(KaomojiLibrary.search("SLEEPY").any { it.text == "(－_－) zzZ" })
+        assertEquals(listOf("happy", "affection", "smug", "chaos", "sad", "angry", "animals", "shrug"), defaultKaomoji().map { it.id })
+    }
+
+    @Test fun oldKaomojiCollectionsReceiveOnlyNewEntriesAndNewDeletesPersist() {
+        val old = """
+            {"kaomoji":[
+                {"id":"smug","title":"Edited","enabled":false,
+                 "entries":[{"text":":3","label":"mine","enabled":false}]},
+                {"id":"custom","title":"Custom","entries":[{"text":"custom"}]}
+            ]}
+        """.trimIndent()
+        val migrated = ToolPagePreferences.decode(old)
+        val group = migrated.kaomoji.first()
+        assertEquals("Edited", group.title)
+        assertFalse(group.enabled)
+        assertEquals(ManagedEntry(":3", "mine", enabled = false), group.entries.first())
+        assertEquals(1, group.entries.count { it.text == ":3" })
+        assertTrue(group.entries.any { it.text == ">:3" })
+        assertFalse(group.entries.any { it.text == "(¬‿¬)" }) // Previously removed old default.
+        assertEquals(listOf("smug", "custom"), migrated.kaomoji.map { it.id }) // Deleted collections remain deleted.
+        assertEquals(listOf("custom"), migrated.kaomoji.last().entries.map { it.text })
+        val updatedGroup = group.copy(entries = group.entries.filterNot { it.text == ">:3" })
+        val edited = migrated.copy(kaomoji = listOf(updatedGroup, migrated.kaomoji.last()))
+        assertEquals(edited, ToolPagePreferences.decode(ToolPagePreferences.encode(edited)))
+    }
+
+    @Test fun unicodeFilterBackdropPersistsAndOldOrUnknownValuesDefaultToDim() {
+        val original = ToolPageConfig(pages = listOf("UNICODE", "CHARACTERS"), hiddenPages = setOf("SNIPPETS"))
+        assertEquals(ToolOverlayBackdrop.DIM, ToolPagePreferences.decode("""{"pages":["UNICODE","CHARACTERS"]}""").unicodeFilterBackdrop)
+        assertEquals(ToolOverlayBackdrop.DIM, ToolPagePreferences.decode("""{"unicodeFilterBackdrop":"FUTURE"}""").unicodeFilterBackdrop)
+        ToolOverlayBackdrop.entries.forEach { mode ->
+            val updated = original.copy(unicodeFilterBackdrop = mode)
+            assertEquals(updated, ToolPagePreferences.decode(ToolPagePreferences.encode(updated)))
+        }
     }
 
     @Test fun hiddenAndUnknownPagesCannotBreakCyclingOrRemoveCharacterInput() {

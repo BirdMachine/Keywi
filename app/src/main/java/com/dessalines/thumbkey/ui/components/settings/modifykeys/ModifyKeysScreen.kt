@@ -80,6 +80,7 @@ fun ModifyKeysScreen(
     }
 
     Scaffold(
+        containerColor = com.dessalines.thumbkey.ui.components.settings.gemSettingsScaffoldColor(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             SimpleTopAppBar(
@@ -93,7 +94,7 @@ fun ModifyKeysScreen(
                     Modifier
                         .padding(padding)
                         .verticalScroll(scrollState)
-                        .background(color = MaterialTheme.colorScheme.surface)
+                        .background(color = com.dessalines.thumbkey.ui.components.settings.gemSettingsScaffoldColor())
                         .imePadding(),
             ) {
                 ProvidePreferenceTheme {

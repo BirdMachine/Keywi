@@ -77,18 +77,21 @@ fun AdvancedSettingsCard(
     val shape = RoundedCornerShape(10.dp)
     val clickableModifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
 
-    Surface(
-        modifier = modifier.fillMaxWidth().then(clickableModifier),
-        shape = shape,
-        color = if (selected) colors.surfaceRaised else colors.surface,
-        border =
-            BorderStroke(
+    if (LocalGemSettingsChrome.current) {
+        Column(modifier.fillMaxWidth().gemPanel(selected).then(clickableModifier).padding(16.dp)) {
+            content()
+        }
+    } else {
+        Surface(
+            modifier = modifier.fillMaxWidth().then(clickableModifier),
+            shape = shape,
+            color = if (selected) colors.surfaceRaised else colors.surface,
+            border = BorderStroke(
                 width = if (selected) 1.5.dp else 1.dp,
                 color = if (selected) colors.accent else colors.outline,
             ),
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            content()
+        ) {
+            Column(Modifier.padding(16.dp)) { content() }
         }
     }
 }

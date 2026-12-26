@@ -61,6 +61,7 @@ fun MachineCutSkeleton(
     val ime = context as? IMEService
     remember(context) { KeyThemePreferences.load(context) }
     val appearanceEnabled = KeywiAppearancePreferences.currentEnabled
+    val showControlLegends = rememberControlLegendsEnabled()
     val theme = KeyThemePreferences.current
     val density = LocalDensity.current
     var advanced by remember { mutableStateOf(false) }
@@ -268,6 +269,7 @@ fun MachineCutSkeleton(
                             offsetX = with(density) { x.toPx() },
                             offsetY = with(density) { (53.dp * index).toPx() },
                             active = active,
+                            showControlLegends = showControlLegends,
                             effectKeyId = "hk${index}_$cellIndex",
                             xFraction = (x.value + cellWidth.value / 2f) / keyboardWidth.value,
                             yFraction = (index + 0.5f) / rows.size,
@@ -300,6 +302,7 @@ private fun RowScope.HkKey(
     offsetX: Float,
     offsetY: Float,
     active: Boolean,
+    showControlLegends: Boolean,
     effectKeyId: String,
     xFraction: Float,
     yFraction: Float,
@@ -487,7 +490,17 @@ private fun RowScope.HkKey(
         KeyAccentOverlay(pressed, Modifier.matchParentSize(), suppressed = password)
         val legendColor = (if (appearanceEnabled) theme.glyphColor else null) ?: if (pressed || active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
         TaskerCommandLegend(effectKeyId, "CENTER", 24.dp, legendColor) {
-            Text(label, color = legendColor)
+            val legend = if (showControlLegends) hkControlLegend(label) else null
+            if (legend == null) {
+                Text(label, color = legendColor)
+            } else {
+                FittedGestureText(
+                    label = legend.label,
+                    accessibilityLabel = legend.description,
+                    style = MaterialTheme.typography.bodyMedium.copy(color = legendColor),
+                    modifier = Modifier.padding(horizontal = 2.dp),
+                )
+            }
         }
         Box(Modifier.matchParentSize().padding(3.dp), contentAlignment = Alignment.BottomEnd) {
             TaskerCommandLegend(effectKeyId, "HOLD", 12.dp, legendColor) {}

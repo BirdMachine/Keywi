@@ -26,6 +26,9 @@ import com.dessalines.thumbkey.db.AppSettingsViewModelFactory
 import com.dessalines.thumbkey.db.ClipboardDB
 import com.dessalines.thumbkey.db.ClipboardRepository
 import com.dessalines.thumbkey.diagnostics.KeywiDiagnostics
+import com.dessalines.thumbkey.ui.components.keyboard.ToolPageSettingsDestination
+import com.dessalines.thumbkey.ui.components.keyboard.StarterThemePreferences
+import com.dessalines.thumbkey.ui.components.settings.advancedinput.ToolPageManagerScreen
 import com.dessalines.thumbkey.ui.components.settings.GemSettingsTheme
 import com.dessalines.thumbkey.ui.components.settings.SettingsScreen
 import com.dessalines.thumbkey.ui.components.settings.TaskerThemeSettingsScreen
@@ -83,7 +86,7 @@ class MainActivity : AppCompatActivity() {
             val selectedName = Settings.Secure.getString(ctx.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
             val thumbkeySelected = imeNames.contains(selectedName)
             val startDestination by remember {
-                mutableStateOf(if (!thumbkeyEnabled) "setup" else intent.extras?.getString("startRoute") ?: "settings")
+                mutableStateOf(if (!thumbkeyEnabled || StarterThemePreferences.pending(ctx)) "setup" else intent.extras?.getString("startRoute") ?: "settings")
             }
 
             ThumbkeyTheme(settings = settings) {
@@ -110,6 +113,11 @@ class MainActivity : AppCompatActivity() {
                     gemSettingsDestination(
                         "settings",
                     ) { SettingsScreen(navController, appSettingsViewModel, thumbkeyEnabled, thumbkeySelected) }
+                    com.dessalines.thumbkey.ui.components.settings.SettingsSection.entries.forEach { section ->
+                        gemSettingsDestination(section.route) {
+                            SettingsScreen(navController, appSettingsViewModel, thumbkeyEnabled, thumbkeySelected, section)
+                        }
+                    }
                     gemSettingsDestination("lookAndFeel") { LookAndFeelScreen(navController, appSettingsViewModel) }
                     gemSettingsDestination("advancedBoards") {
                         com.dessalines.thumbkey.ui.components.settings.boards
@@ -141,11 +149,14 @@ class MainActivity : AppCompatActivity() {
                             com.dessalines.thumbkey.ui.components.settings.lookandfeel.ThemeEditorPageScreen(navController, page)
                         }
                     }
-                    composable("advancedKeyWordSelection") { AdvancedKeyWordSelectionScreen(navController, appSettingsViewModel) }
+                    gemSettingsDestination("advancedKeyWordSelection") { AdvancedKeyWordSelectionScreen(navController, appSettingsViewModel) }
                     gemSettingsDestination("behavior") { BehaviorScreen(navController, appSettingsViewModel) }
                     gemSettingsDestination("advancedInput") { AdvancedInputScreen(navController) }
                     gemSettingsDestination("contextEngine") { ContextEngineScreen() }
                     gemSettingsDestination("advancedCharacters") { AdvancedCharactersScreen() }
+                    ToolPageSettingsDestination.entries.forEach { destination ->
+                        gemSettingsDestination(destination.route) { ToolPageManagerScreen(initialSection = destination.section) }
+                    }
                     gemSettingsDestination("advancedPowerOptions") { AdvancedPowerOptionsScreen(navController) }
                     gemSettingsDestination("advancedDebug") { AdvancedDebugScreen(navController) }
                     gemSettingsDestination("clipboardSettings") {
@@ -173,6 +184,7 @@ private fun NavGraphBuilder.gemSettingsDestination(
     composable(route) {
         GemSettingsTheme(
             usesGemSettingsTheme(route),
+            route = route,
             dripEnabled =
                 com.dessalines.thumbkey.ui.components.settings
                     .usesSettingsDrip(route),

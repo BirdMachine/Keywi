@@ -1,4 +1,14 @@
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.provider.ValueSource
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.TaskAction
+import org.gradle.api.provider.ValueSourceParameters
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 plugins {
     id("com.android.application")
@@ -20,6 +30,23 @@ val keywiDebugKeyAlias = providers.environmentVariable("KEYWI_DEBUG_KEY_ALIAS").
 val keywiDebugKeyPassword = providers.environmentVariable("KEYWI_DEBUG_KEY_PASSWORD").orNull
 val keywiCiVersionCode = providers.environmentVariable("KEYWI_VERSION_CODE").orNull?.toIntOrNull()
 
+// A ValueSource evaluated for configuration-cache validation keeps today's UTC date
+// fresh even when a developer rebuilds with a cached Gradle configuration.
+abstract class KeywiUtcBuildDate : ValueSource<String, ValueSourceParameters.None> {
+    override fun obtain(): String = LocalDate.now(ZoneOffset.UTC).toString()
+}
+
+val keywiBuildDate = providers.of(KeywiUtcBuildDate::class.java) {}.get()
+val keywiSourceCommit =
+    runCatching {
+        providers.exec {
+            workingDir(rootDir)
+            commandLine("git", "rev-parse", "HEAD")
+            isIgnoreExitValue = true
+        }.standardOutput.asText.get().trim()
+    }.getOrNull()?.takeIf { it.matches(Regex("[0-9a-f]{40}")) } ?: "unknown"
+
+
 // PR builds follow their target branch; local and feature-branch builds are development builds.
 val keywiCiBranch = providers.environmentVariable("GITHUB_BASE_REF").orNull?.takeIf { it.isNotBlank() }
     ?: providers.environmentVariable("GITHUB_REF_NAME").orNull
@@ -28,6 +55,56 @@ val keywiBuildChannel = providers.gradleProperty("keywiBuildChannel")
     .orElse(if (keywiCiBranch == "main") "main" else "dev")
     .get()
 require(keywiBuildChannel in setOf("main", "dev")) { "keywiBuildChannel must be main or dev" }
+
+// Derive the exact checkout's user-facing notes without networking. Gradle's
+// exec provider is a tracked configuration input, including on cached builds.
+val keywiReleaseNotes =
+    listOf("python3", "python").firstNotNullOfOrNull { executable ->
+        runCatching {
+            providers.exec {
+                workingDir(rootDir)
+                commandLine(
+                    executable, "scripts/keywi_release_notes.py",
+                    "--channel", keywiBuildChannel, "--commit", keywiSourceCommit,
+                )
+            }.standardOutput.asText.get().takeIf { it.isNotBlank() }
+        }.getOrNull()
+    } ?: """
+        Keywi is your colorful keyboard playground, built on Thumb-Key's open-source foundation.
+
+        ## What's changed
+
+        Source history is unavailable for this local build. No release changes can be verified.
+
+        [Keywi release history](https://github.com/BirdMachine/Keywi/releases)
+    """.trimIndent()
+
+abstract class GenerateKeywiReleaseNotes : DefaultTask() {
+    @get:Input
+    abstract val markdown: Property<String>
+
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        val directory = outputDirectory.get().asFile
+        directory.mkdirs()
+        directory.resolve("KEYWI_BUILD_NOTES.md").writeText(markdown.get(), Charsets.UTF_8)
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val name = variant.name.replaceFirstChar { it.uppercaseChar() }
+        val generateNotes = tasks.register<GenerateKeywiReleaseNotes>("generate${name}KeywiReleaseNotes") {
+            markdown.set(keywiReleaseNotes)
+            outputDirectory.set(layout.buildDirectory.dir("generated/keywi-notes/${variant.name}"))
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(generateNotes, GenerateKeywiReleaseNotes::outputDirectory)
+    }
+}
+
 
 android {
     compileSdk = 37
@@ -39,6 +116,8 @@ android {
         targetSdk = 37
         versionCode = keywiCiVersionCode ?: 186
         versionName = "5.1.16-keywi.1"
+        buildConfigField("String", "KEYWI_BUILD_DATE", "\"$keywiBuildDate\"")
+        buildConfigField("String", "KEYWI_SOURCE_COMMIT", "\"$keywiSourceCommit\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -126,6 +205,7 @@ android {
 }
 
 dependencies {
+    implementation("com.google.android.play:app-update:2.1.0")
     implementation("org.jsoup:jsoup:1.23.2")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
     testImplementation("junit:junit:4.13.2")

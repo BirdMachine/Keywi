@@ -103,38 +103,36 @@ object ActionSoundPreferences {
     }
 
     private fun parse(raw: String?): ActionSoundConfig =
-        runCatching {
-            val j = JSONObject(raw ?: return ActionSoundConfig())
-            val array = j.optJSONArray("clips") ?: JSONArray()
-            ActionSoundConfig(
-                enabled = j.optBoolean("enabled") && !j.optBoolean("toneEnabled", false),
-                clips =
-                    (0 until array.length()).map { i ->
-                        array.getJSONObject(i).let { SoundClip(it.getString("id"), it.getString("name"), it.getString("uri")) }
-                    },
-                selection = SoundSelection.valueOf(j.optString("selection", "SINGLE")),
-                selectedId = j.optString("selectedId", "starter-soft"),
-                trigger = SoundTrigger.valueOf(j.optString("trigger", "PRESS")),
-                overlap = j.optBoolean("overlap", true),
-                maxDurationMs = j.optInt("maxDurationMs", 0).coerceIn(0, 120_000),
-                volume = j.optDouble("volume", 0.6).toFloat().coerceIn(0f, 1f),
-                toneEnabled = j.optBoolean("toneEnabled", false),
-                toneRoot = j.optInt("toneRoot", 0).coerceIn(0, 11),
-                toneScale = runCatching { NoteScale.valueOf(j.optString("toneScale", "MAJOR")) }.getOrDefault(NoteScale.MAJOR),
-                toneVolume = j.optDouble("toneVolume", .35).toFloat().coerceIn(0f, 1f),
-                directions = j.optJSONObject("directions")?.stringMap().orEmpty(),
-                keys = j.optJSONObject("keys")?.stringMap().orEmpty(),
-                suggestionScrollId = j.optString("suggestionScrollId").takeIf { it.isNotEmpty() },
-                suggestionSelectedId = j.optString("suggestionSelectedId").takeIf { it.isNotEmpty() },
-            )
-        }.getOrDefault(ActionSoundConfig())
+        runCatching { decodeConfig(JSONObject(raw ?: return ActionSoundConfig())) }.getOrDefault(ActionSoundConfig())
 
-    fun save(
-        context: Context,
-        requested: ActionSoundConfig,
-    ) {
-        val value = requested.withSource(requested.source)
-        if (get(context).source != value.source) ActionSoundEngine.stopAll()
+    /** Shared with portable theme packages; callers validate schema/assets before applying. */
+    internal fun decodeConfig(j: JSONObject): ActionSoundConfig {
+        val array = j.optJSONArray("clips") ?: JSONArray()
+        return ActionSoundConfig(
+            enabled = j.optBoolean("enabled") && !j.optBoolean("toneEnabled", false),
+            clips =
+                (0 until array.length()).map { i ->
+                    array.getJSONObject(i).let { SoundClip(it.getString("id"), it.getString("name"), it.getString("uri")) }
+                },
+            selection = SoundSelection.valueOf(j.optString("selection", "SINGLE")),
+            selectedId = j.optString("selectedId", "starter-soft"),
+            trigger = SoundTrigger.valueOf(j.optString("trigger", "PRESS")),
+            overlap = j.optBoolean("overlap", true),
+            maxDurationMs = j.optInt("maxDurationMs", 0).coerceIn(0, 120_000),
+            volume = j.optDouble("volume", 0.6).toFloat().coerceIn(0f, 1f),
+            toneEnabled = j.optBoolean("toneEnabled", false),
+            toneRoot = j.optInt("toneRoot", 0).coerceIn(0, 11),
+            toneScale = runCatching { NoteScale.valueOf(j.optString("toneScale", "MAJOR")) }.getOrDefault(NoteScale.MAJOR),
+            toneVolume = j.optDouble("toneVolume", .35).toFloat().coerceIn(0f, 1f),
+            directions = j.optJSONObject("directions")?.stringMap().orEmpty(),
+            keys = j.optJSONObject("keys")?.stringMap().orEmpty(),
+            suggestionScrollId = j.optString("suggestionScrollId").takeIf { it.isNotEmpty() },
+            suggestionSelectedId = j.optString("suggestionSelectedId").takeIf { it.isNotEmpty() },
+        )
+
+    }
+
+    internal fun encodeConfig(value: ActionSoundConfig): JSONObject {
         val j =
             JSONObject()
                 .put("enabled", value.enabled)
@@ -158,7 +156,16 @@ object ActionSoundPreferences {
                 value.clips.forEach { a.put(JSONObject().put("id", it.id).put("name", it.name).put("uri", it.uri)) }
             },
         )
-        val raw = j.toString()
+        return j
+    }
+
+    fun save(
+        context: Context,
+        requested: ActionSoundConfig,
+    ) {
+        val value = requested.withSource(requested.source)
+        if (get(context).source != value.source) ActionSoundEngine.stopAll()
+        val raw = encodeConfig(value).toString()
         cachedJson = raw
         cached = value
         prefs(context).edit().putString(KEY, raw).apply()

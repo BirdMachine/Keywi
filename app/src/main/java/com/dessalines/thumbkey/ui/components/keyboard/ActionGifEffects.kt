@@ -71,43 +71,42 @@ object ActionGifPreferences {
                     atKey = false,
                 )
             } else {
-                runCatching {
-                    val j = JSONObject(saved)
-                    val a = j.optJSONArray("assets") ?: JSONArray()
-
-                    fun mapping(key: String): Map<String, String> {
-                        val obj = j.optJSONObject(key) ?: return emptyMap()
-                        return obj.keys().asSequence().associateWith { obj.getString(it) }
-                    }
-                    ActionGifState(
-                        j.optBoolean("enabled"),
-                        (0 until a.length()).map {
-                            a.getJSONObject(it).let { o ->
-                                ActionGifAsset(o.getString("id"), o.getString("name"), o.getString("uri"))
-                            }
-                        },
-                        j.optString("mode", "single"),
-                        j.optString("selectedId").takeIf { it.isNotEmpty() },
-                        mapping("directions"),
-                        mapping("keys"),
-                        j.optBoolean("atKey", true),
-                        j.optBoolean("aboveKeys", true),
-                        j.optString("phase", "release"),
-                        j.optInt("duration", 650).coerceIn(50, 5000),
-                        j.optInt("cooldown", 100).coerceIn(0, 3000),
-                        j.optDouble("opacity", .8).toFloat().coerceIn(0f, 1f),
-                        j.optDouble("size", .35).toFloat().coerceIn(.1f, 1f),
-                        j.optInt("max", 8).coerceIn(1, 8),
-                    )
-                }.getOrDefault(ActionGifState())
+                runCatching { decodeState(JSONObject(saved)) }.getOrDefault(ActionGifState())
             }
         return current
     }
 
-    fun save(
-        context: Context,
-        state: ActionGifState,
-    ) {
+    internal fun decodeState(j: JSONObject): ActionGifState {
+        val a = j.optJSONArray("assets") ?: JSONArray()
+
+        fun mapping(key: String): Map<String, String> {
+            val obj = j.optJSONObject(key) ?: return emptyMap()
+            return obj.keys().asSequence().associateWith { obj.getString(it) }
+        }
+        return ActionGifState(
+            j.optBoolean("enabled"),
+            (0 until a.length()).map {
+                a.getJSONObject(it).let { o ->
+                    ActionGifAsset(o.getString("id"), o.getString("name"), o.getString("uri"))
+                }
+            },
+            j.optString("mode", "single"),
+            j.optString("selectedId").takeIf { it.isNotEmpty() },
+            mapping("directions"),
+            mapping("keys"),
+            j.optBoolean("atKey", true),
+            j.optBoolean("aboveKeys", true),
+            j.optString("phase", "release"),
+            j.optInt("duration", 650).coerceIn(50, 5000),
+            j.optInt("cooldown", 100).coerceIn(0, 3000),
+            j.optDouble("opacity", .8).toFloat().coerceIn(0f, 1f),
+            j.optDouble("size", .35).toFloat().coerceIn(.1f, 1f),
+            j.optInt("max", 8).coerceIn(1, 8),
+        )
+
+    }
+
+    internal fun encodeState(state: ActionGifState): JSONObject {
         val j =
             JSONObject()
                 .put("enabled", state.enabled)
@@ -132,10 +131,17 @@ object ActionGifPreferences {
                 .put("opacity", state.opacity)
                 .put("size", state.size)
                 .put("max", state.maxOverlays)
+        return j
+    }
+
+    fun save(
+        context: Context,
+        state: ActionGifState,
+    ) {
         context
             .getSharedPreferences("keywi_action_gifs", Context.MODE_PRIVATE)
             .edit()
-            .putString("state", j.toString())
+            .putString("state", encodeState(state).toString())
             .apply()
         current = state
     }

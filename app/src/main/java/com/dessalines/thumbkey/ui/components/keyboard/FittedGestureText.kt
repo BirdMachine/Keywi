@@ -56,9 +56,10 @@ internal fun FittedGestureText(
     label: String,
     style: TextStyle,
     modifier: Modifier = Modifier,
+    accessibilityLabel: String = label,
 ) {
     Layout(
-        modifier = modifier.clipToBounds().clearAndSetSemantics { text = AnnotatedString(label) },
+        modifier = modifier.clipToBounds().clearAndSetSemantics { text = AnnotatedString(accessibilityLabel) },
         content = {
             Text(label, style = style, softWrap = false, overflow = TextOverflow.Visible)
             Text("…", style = style, softWrap = false, overflow = TextOverflow.Visible)

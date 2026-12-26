@@ -83,6 +83,7 @@ object KeyThemePreferences {
                 borderRandomSeed = prefs.getInt("border_random_seed", 0),
                 keyOverrides = decodeOverrides(prefs.getString("key_overrides", null)),
                 keyGroups = decodeGroups(prefs.getString("key_groups", null)),
+                glyphColor = if (prefs.contains("glyph_color")) readColor(prefs, "glyph_color", Color.Unspecified).takeUnless { it == Color.Unspecified } else null,
             )
         return current
     }
@@ -99,6 +100,7 @@ object KeyThemePreferences {
                 putString("surface_style", state.surfaceStyle.name)
                 writeGradient(this, "surface", state.surfaceGradient)
                 putLong("surface_color", state.surfaceColor.value.toLong())
+                state.glyphColor?.let { putLong("glyph_color", it.value.toLong()) } ?: remove("glyph_color")
                 putString("border_style", state.borderStyle.name)
                 writeGradient(this, "border", state.borderGradient)
                 putLong("border_color", state.borderColor.value.toLong())

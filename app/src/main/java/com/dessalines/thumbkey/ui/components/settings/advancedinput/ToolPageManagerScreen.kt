@@ -6,12 +6,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -26,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -33,6 +36,8 @@ import com.dessalines.thumbkey.ui.components.keyboard.FancyTextFormatter
 import com.dessalines.thumbkey.ui.components.keyboard.ManagedCollection
 import com.dessalines.thumbkey.ui.components.keyboard.ManagedEntry
 import com.dessalines.thumbkey.ui.components.keyboard.QuickTool
+import com.dessalines.thumbkey.ui.components.keyboard.ToolDeckPreferencesSection
+import com.dessalines.thumbkey.ui.components.keyboard.ToolOverlayBackdrop
 import com.dessalines.thumbkey.ui.components.keyboard.ToolPageConfig
 import com.dessalines.thumbkey.ui.components.keyboard.ToolPagePreferences
 import com.dessalines.thumbkey.ui.components.keyboard.ToolbarPage
@@ -48,11 +53,11 @@ import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ToolPageManagerScreen() {
+fun ToolPageManagerScreen(initialSection: String = "home") {
     val context = LocalContext.current
     val config = rememberToolPageConfig()
     var home by remember { mutableStateOf(ToolbarViewPreferences.home(context)) }
-    var section by rememberSaveable { mutableStateOf("home") }
+    var section by rememberSaveable(initialSection) { mutableStateOf(initialSection.takeIf { it in setOf("home", "pages", "kaomoji", "formatting", "snippets", "quick") } ?: "home") }
     var collectionId by rememberSaveable { mutableStateOf<String?>(null) }
     var restore by remember { mutableStateOf<(() -> Unit)?>(null) }
     var editCollection by remember { mutableStateOf<ManagedCollection?>(null) }
@@ -73,7 +78,7 @@ fun ToolPageManagerScreen() {
     }
     Scaffold(
         containerColor = if (LocalSettingsDrip.current != null) Color.Transparent else MaterialTheme.colorScheme.background,
-        topBar = { CenterAlignedTopAppBar(title = { Text(heading) }) },
+        topBar = { com.dessalines.thumbkey.ui.components.settings.GemSettingsStaticTopBar(heading) },
     ) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (section != "home") TextButton(onClick = { if (collectionId != null) collectionId = null else section = "home" }) {
@@ -90,7 +95,28 @@ fun ToolPageManagerScreen() {
                 TextButton(onClick = { openKeywiSettings(context, "advancedBoards") }) { Text("Manage character boards & key actions") }
             }
             if (section == "pages") {
-                Text("Hide pages from the swipe cycle, change their " +
+                ToolDeckPreferencesSection()
+                Text("Unicode filter backdrop", style = MaterialTheme.typography.titleMedium)
+                Text("Choose what shows behind the category and block sheets. The grid cannot be tapped until the sheet is dismissed.", style = MaterialTheme.typography.bodySmall)
+                Column(Modifier.selectableGroup()) {
+                    ToolOverlayBackdrop.entries.forEach { mode ->
+                        Row(
+                            Modifier.fillMaxWidth().selectable(
+                                selected = config.unicodeFilterBackdrop == mode,
+                                role = Role.RadioButton,
+                                onClick = { save(config.copy(unicodeFilterBackdrop = mode)) },
+                            ).padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = config.unicodeFilterBackdrop == mode, onClick = null)
+                            Column(Modifier.weight(1f)) {
+                                Text(mode.title)
+                                Text(mode.description, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
+                Text("Hide pages from the picker and swipe cycle, change their " +
 "order, and choose the double-tap home. " +
 "Character input always stays available.")
                 val pages = ordered(config.pages, ToolbarPage.entries.map { it.name })
@@ -105,7 +131,7 @@ fun ToolPageManagerScreen() {
                         }
                     }
                 }
-                TextButton(onClick = { restore = { save(config.copy(pages = ToolPageConfig().pages, hiddenPages = ToolPageConfig().hiddenPages)); ToolbarViewPreferences.setHome(context, ToolbarPage.CHARACTERS); home = ToolbarPage.CHARACTERS } }) { Text("Restore page defaults") }
+                TextButton(onClick = { restore = { save(config.copy(pages = ToolPageConfig().pages, hiddenPages = ToolPageConfig().hiddenPages, unicodeFilterBackdrop = ToolOverlayBackdrop.DIM)); ToolbarViewPreferences.setHome(context, ToolbarPage.CHARACTERS); home = ToolbarPage.CHARACTERS } }) { Text("Restore page defaults") }
             }
             if (section == "kaomoji" || section == "snippets") {
                 if (group == null) {
@@ -151,12 +177,14 @@ fun ToolPageManagerScreen() {
                 Text("Choose and arrange category tabs and " +
 "transformations. Their Unicode conversion rules " +
 "stay built in.")
+                Text("Category tabs", style = MaterialTheme.typography.titleMedium)
                 val categories = ordered(config.formatCategories, FancyTextFormatter.Category.entries.map { it.name })
                 categories.forEachIndexed { i, name ->
                     ManagedRow("${FancyTextFormatter.Category.valueOf(name).title} category", name !in config.hiddenFormatCategories, i, categories.size,
                         { save(config.copy(formatCategories = categories.moved(i, it))) },
                         { enabled -> save(config.copy(hiddenFormatCategories = if (enabled) config.hiddenFormatCategories - name else config.hiddenFormatCategories + name)) }) {}
                 }
+                Text("Formatting styles", style = MaterialTheme.typography.titleMedium)
                 val formats = ordered(config.formats, FancyTextFormatter.styles.map { it.id })
                 formats.forEachIndexed { i, id ->
                     val style = FancyTextFormatter.styles.first { it.id == id }

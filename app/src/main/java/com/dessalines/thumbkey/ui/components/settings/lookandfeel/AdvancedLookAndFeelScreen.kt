@@ -697,6 +697,25 @@ private fun GradientEditor(
         valueRange =
             0f..360f,
     )
+    val opacity = gradient.meanStopOpacity
+    val mixed = gradient.hasMixedStopOpacity
+    Text(
+        if (mixed) "All stops opacity · Mixed" else "All stops opacity · ${(opacity * 100).roundToInt()}%",
+        style = MaterialTheme.typography.labelMedium,
+    )
+    Slider(
+        value = opacity,
+        onValueChange = { onChange(gradient.withStopOpacity(it)) },
+        modifier = Modifier.testTag("gradient-all-stops-opacity"),
+        valueRange = 0f..1f,
+        enabled = gradient.stops.isNotEmpty(),
+    )
+    if (mixed) {
+        Text("Moving this slider sets every stop to the same opacity; individual stop colors remain editable.", style = MaterialTheme.typography.bodySmall)
+        OutlinedButton(onClick = { onChange(gradient.withStopOpacity(opacity)) }) {
+            Text("Sync all to ${(opacity * 100).roundToInt()}%")
+        }
+    }
     ThemeEditorExpandableSection(
         title = "${gradient.stops.size} color stops",
         expanded = stopsExpanded,
