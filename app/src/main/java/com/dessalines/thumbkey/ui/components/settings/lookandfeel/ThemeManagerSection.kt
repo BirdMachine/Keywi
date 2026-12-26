@@ -36,6 +36,8 @@ import com.dessalines.thumbkey.ui.components.keyboard.ThemeDocument
 import com.dessalines.thumbkey.ui.components.keyboard.ThemeEngine
 import com.dessalines.thumbkey.ui.components.keyboard.ThemeLibraryStrip
 import com.dessalines.thumbkey.ui.components.keyboard.ThemeLibraryTile
+import com.dessalines.thumbkey.ui.components.keyboard.ThemeImportMode
+import com.dessalines.thumbkey.ui.components.keyboard.ThemePackageGroup
 import com.dessalines.thumbkey.ui.components.settings.gemSectionModifier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -68,6 +70,10 @@ fun ThemeManagerSection(
     var deleteTarget by remember { mutableStateOf<ThemeDocument?>(null) }
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
+    var showImportMode by remember { mutableStateOf(false) }
+    var importMode by remember { mutableStateOf(ThemeImportMode.COMPLETE) }
+    var showExportGroups by remember { mutableStateOf(false) }
+    var undoTheme by remember { mutableStateOf<ThemeDocument?>(null) }
 
     fun active(): ThemeDocument = ThemeEngine.loadActive(context)
 
@@ -121,7 +127,7 @@ fun ThemeManagerSection(
                                     val second = it.read()
                                     it.reset()
                                     if (first == 'P'.code && second == 'K'.code) {
-                                        ThemeEngine.importPackageIntoLibrary(context, it).getOrThrow()
+                                        ThemeEngine.importPackageIntoLibrary(context, it, importMode).getOrThrow()
                                     } else {
                                         val output = ByteArrayOutputStream()
                                         val buffer = ByteArray(8192)
@@ -131,7 +137,7 @@ fun ThemeManagerSection(
                                             require(output.size() + count <= 1024 * 1024) { "Theme document is too large" }
                                             output.write(buffer, 0, count)
                                         }
-                                        ThemeEngine.importIntoLibrary(context, output.toString("UTF-8")).getOrThrow()
+                                        ThemeEngine.importIntoLibrary(context, output.toString("UTF-8"), importMode).getOrThrow()
                                     }
                                 }
                             }
@@ -142,7 +148,7 @@ fun ThemeManagerSection(
                             // The newly imported theme is only selected; active keyboard and Custom remain untouched.
                             refresh++
                             pendingThemeId = imported.id
-                            message = "Imported ${imported.name} to your library. Review its tile, then Apply selected theme if you want to use it."
+                            message = "Imported ${imported.name} to your library. Review its tile, then Apply selected theme if you want to use it. Your current theme is unchanged."
                         },
                         onFailure = { message = "Import failed: ${it.message ?: "invalid theme"}" },
                     )
@@ -151,9 +157,11 @@ fun ThemeManagerSection(
         }
 
     var pendingExport by remember { mutableStateOf<ThemeDocument?>(null) }
+    var pendingExportGroups by remember { mutableStateOf(ThemePackageGroup.entries.toSet()) }
     val exportLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
             val theme = pendingExport
+            val groups = pendingExportGroups
             pendingExport = null
             if (uri != null && theme != null) {
                 scope.launch {
@@ -161,13 +169,13 @@ fun ThemeManagerSection(
                     val result =
                         withContext(Dispatchers.IO) {
                             runCatching {
-                                context.contentResolver.openOutputStream(uri)?.use { ThemeEngine.exportPackage(context, theme, it) }
+                                context.contentResolver.openOutputStream(uri)?.use { ThemeEngine.exportSelectedPackage(context, theme, it, groups) }
                                     ?: error("Could not open destination")
                             }
                         }
                     busy = false
                     result.fold(
-                        onSuccess = { message = "Theme exported with its assets" },
+                        onSuccess = { message = "Exported selected theme groups and their assets" },
                         onFailure = { message = "Export failed: ${it.message ?: "could not write file"}" },
                     )
                 }
@@ -178,17 +186,53 @@ fun ThemeManagerSection(
     val refreshToken = refresh + refreshRevision
     val current = active()
 
+    if (showExportGroups) {
+        ThemeExportSelectionDialog(
+            onDismiss = { showExportGroups = false },
+            onConfirm = { groups ->
+                showExportGroups = false
+                runCatching { ThemeEngine.captureCurrentWithEffects(context, current.name, current.id) }.fold(
+                    onSuccess = { exportTheme ->
+                        pendingExport = exportTheme
+                        pendingExportGroups = groups
+                        exportLauncher.launch("${safeThemeFileName(exportTheme.name)}.keywi-theme.zip")
+                    },
+                    onFailure = { message = "Export failed: ${it.message}" },
+                )
+            },
+        )
+    }
+    if (showImportMode) {
+        ThemeImportModeDialog(
+            onDismiss = { showImportMode = false },
+            onChoose = { mode ->
+                showImportMode = false
+                importMode = mode
+                importLauncher.launch(
+                    arrayOf(
+                        "application/zip",
+                        "application/x-zip-compressed",
+                        "application/json",
+                        "text/json",
+                        "text/plain",
+                        "application/octet-stream",
+                    ),
+                )
+            },
+        )
+    }
+
     Column(
         modifier = gemSectionModifier(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text("✦ Saved themes", style = MaterialTheme.typography.titleMedium)
         Text(
-            "Themes include images, GIFs, fonts and key-flash colors, fade duration and drag-trail settings.",
+            "Export the whole theme or just the appearance, fonts, sounds and keypress effects you choose.",
             style = MaterialTheme.typography.bodySmall,
         )
         Text(
-            "Import adds a new saved theme without applying it or replacing Custom. Choose Apply selected theme when ready.",
+            "Import as a complete theme or layer onto a copy of your current theme. Both create a new saved theme without applying it or replacing Custom.",
             style = MaterialTheme.typography.bodySmall,
         )
         if (busy) Text("Copying theme files…", style = MaterialTheme.typography.bodySmall)
@@ -250,10 +294,18 @@ fun ThemeManagerSection(
                         runCatching {
                             // Custom's live controls can differ from its last saved manifest.
                             // Save them before leaving, so reselecting Custom restores the scratch work.
+                            val previous = ThemeEngine.captureCurrentWithEffects(context, current.name, current.id)
                             if (leavingCustom) snapshotCustom()
-                            ThemeEngine.apply(context, pendingTheme)
+                            try {
+                                ThemeEngine.apply(context, pendingTheme)
+                            } catch (error: Exception) {
+                                runCatching { ThemeEngine.apply(context, previous) }.exceptionOrNull()?.let(error::addSuppressed)
+                                throw error
+                            }
+                            previous
                         }.fold(
-                            onSuccess = {
+                            onSuccess = { previous ->
+                                undoTheme = previous
                                 pendingThemeId = null
                                 changed(
                                     if (leavingCustom) "Applied ${pendingTheme.name}. Custom scratch edits were preserved."
@@ -270,11 +322,28 @@ fun ThemeManagerSection(
             }
         }
 
+        undoTheme?.let { previous ->
+            TextButton(
+                enabled = !busy,
+                onClick = {
+                    runCatching { ThemeEngine.apply(context, previous) }.fold(
+                        onSuccess = {
+                            undoTheme = null
+                            pendingThemeId = null
+                            changed("Restored previous live theme and effects")
+                        },
+                        onFailure = { message = "Could not restore previous theme: ${it.message}" },
+                    )
+                },
+            ) { Text("Undo last apply") }
+        }
+
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             if (current.id != CUSTOM_THEME_ID) {
                 Button(
                     enabled = !busy,
                     onClick = {
+                        undoTheme = null
                         ThemeEngine.beginEditing(context, current)
                         changed("Copied ${current.name} into Custom")
                         onEditTheme()
@@ -286,31 +355,12 @@ fun ThemeManagerSection(
             }
             OutlinedButton(
                 enabled = !busy,
-                onClick = {
-                    importLauncher.launch(
-                        arrayOf(
-                            "application/zip",
-                            "application/x-zip-compressed",
-                            "application/json",
-                            "text/json",
-                            "text/plain",
-                            "application/octet-stream",
-                        ),
-                    )
-                },
+                onClick = { showImportMode = true },
                 modifier = Modifier.weight(1f),
             ) { Text("Import") }
             OutlinedButton(
                 enabled = !busy,
-                onClick = {
-                    runCatching { if (current.id == CUSTOM_THEME_ID) snapshotCustom() else current }.fold(
-                        onSuccess = { exportTheme ->
-                            pendingExport = exportTheme
-                            exportLauncher.launch("${safeThemeFileName(exportTheme.name)}.keywi-theme.zip")
-                        },
-                        onFailure = { message = "Export failed: ${it.message}" },
-                    )
-                },
+                onClick = { showExportGroups = true },
                 modifier = Modifier.weight(1f),
             ) { Text("Export") }
         }
