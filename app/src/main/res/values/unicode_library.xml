@@ -11,6 +11,9 @@
     <string name="unicode_library_clear">Clear</string>
     <string name="unicode_library_done">Done</string>
     <string name="unicode_library_all_blocks">All blocks</string>
+    <string name="unicode_library_category_filter">Choose character category</string>
+    <string name="unicode_library_block_filter">Choose Unicode block</string>
+    <string name="unicode_library_dismiss_filter">Dismiss Unicode filter</string>
     <string name="unicode_library_empty">No matching characters. Try a name such as “bird” or a code such as U+232C.</string>
     <string name="unicode_library_previous">Previous</string>
     <string name="unicode_library_next">Next</string>
