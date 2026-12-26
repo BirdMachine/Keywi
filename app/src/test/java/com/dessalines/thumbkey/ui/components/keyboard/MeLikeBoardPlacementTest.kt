@@ -149,7 +149,7 @@ class MeLikeBoardPlacementTest {
         val left = compose.onNodeWithTag("board-0").getUnclippedBoundsInRoot()
         val right = compose.onNodeWithTag("board-1").getUnclippedBoundsInRoot()
         assertTrue("Dual boards must not overlap", left.right <= right.left)
-        assertEquals(left.width, right.width)
+        assertEquals(left.right - left.left, right.right - right.left)
         val lastLeft = compose.onNodeWithTag("key-0-0-${messagease.arr.first().lastIndex}")
         val firstRight = compose.onNodeWithTag("key-1-0-0")
         lastLeft.assertIsDisplayed().performTouchInput { click() }
@@ -170,11 +170,11 @@ class MeLikeBoardPlacementTest {
         compose.runOnIdle { position.value = KeyboardPosition.Center }
         compose.onNodeWithTag("board-1").assertDoesNotExist()
         val centered = compose.onNodeWithTag("board-0").getUnclippedBoundsInRoot()
-        assertTrue("Saved manual width should return in single mode", centered.width > left.width)
+        assertTrue("Saved manual width should return in single mode", centered.right - centered.left > left.right - left.left)
         compose.runOnIdle { position.value = KeyboardPosition.Right }
         val alignedRight = compose.onNodeWithTag("board-0").getUnclippedBoundsInRoot()
         val fixture = compose.onNodeWithTag("me-geometry-fixture").getUnclippedBoundsInRoot()
-        assertEquals(centered.width, alignedRight.width)
+        assertEquals(centered.right - centered.left, alignedRight.right - alignedRight.left)
         assertEquals(fixture.right, alignedRight.right)
     }
 }
