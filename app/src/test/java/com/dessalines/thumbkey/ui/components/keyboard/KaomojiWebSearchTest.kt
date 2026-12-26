@@ -12,6 +12,17 @@ class KaomojiWebSearchTest {
         assertEquals("https://example.com/?q=%E2%99%A5", source.copy(url = "https://example.com/?q=%s").searchUrl("♥"))
     }
 
+    @Test fun emojiCombosNormalizesSearchSlugsWithoutChangingProviderUrls() {
+        assertEquals("https://emojicombos.com/cat%20%26%20dog%2F%3F?showSensitive=1", source.searchUrl("  CAT & Dog/?  "))
+        assertEquals("https://emojicombos.com/happy?showSensitive=0", source.withUncensoredSearch(true).searchUrl("HaPPy"))
+        val edited = source.copy(url = "https://www.emojicombos.com/%s?sort=NEW#Results")
+        assertEquals("https://www.emojicombos.com/cat?sort=NEW#Results", edited.searchUrl("CAT"))
+        val custom = source.copy(url = "https://example.com/Search?q=%s")
+        assertEquals("https://example.com/Search?q=Cat%20Dog", custom.searchUrl("Cat Dog"))
+        val lookalike = source.copy(url = "https://emojicombos.com.example.com/%s")
+        assertEquals("https://emojicombos.com.example.com/CAT", lookalike.searchUrl("CAT"))
+    }
+
     @Test fun sensitiveFlagTracksSearchModeWithoutDamagingOtherUrlParts() {
         assertEquals("https://emojicombos.com/cat?showSensitive=1", source.searchUrl("cat"))
         assertEquals("https://emojicombos.com/cat?showSensitive=0", source.withUncensoredSearch(true).searchUrl("cat"))
