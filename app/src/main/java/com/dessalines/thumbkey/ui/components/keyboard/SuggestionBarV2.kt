@@ -645,6 +645,8 @@ fun SuggestionBarV2(
                     },
                 )
 
+                if (!privateField) com.dessalines.thumbkey.updates.ReleaseLed()
+
                 ToolbarCycler(
                     page = page,
                     enabled = enabled,
