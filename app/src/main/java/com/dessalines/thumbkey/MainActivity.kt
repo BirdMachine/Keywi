@@ -26,6 +26,8 @@ import com.dessalines.thumbkey.db.AppSettingsViewModelFactory
 import com.dessalines.thumbkey.db.ClipboardDB
 import com.dessalines.thumbkey.db.ClipboardRepository
 import com.dessalines.thumbkey.diagnostics.KeywiDiagnostics
+import com.dessalines.thumbkey.ui.components.keyboard.ToolPageSettingsDestination
+import com.dessalines.thumbkey.ui.components.settings.advancedinput.ToolPageManagerScreen
 import com.dessalines.thumbkey.ui.components.settings.GemSettingsTheme
 import com.dessalines.thumbkey.ui.components.settings.SettingsScreen
 import com.dessalines.thumbkey.ui.components.settings.TaskerThemeSettingsScreen
@@ -151,6 +153,9 @@ class MainActivity : AppCompatActivity() {
                     gemSettingsDestination("advancedInput") { AdvancedInputScreen(navController) }
                     gemSettingsDestination("contextEngine") { ContextEngineScreen() }
                     gemSettingsDestination("advancedCharacters") { AdvancedCharactersScreen() }
+                    ToolPageSettingsDestination.entries.forEach { destination ->
+                        gemSettingsDestination(destination.route) { ToolPageManagerScreen(initialSection = destination.section) }
+                    }
                     gemSettingsDestination("advancedPowerOptions") { AdvancedPowerOptionsScreen(navController) }
                     gemSettingsDestination("advancedDebug") { AdvancedDebugScreen(navController) }
                     gemSettingsDestination("clipboardSettings") {

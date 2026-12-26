@@ -54,11 +54,11 @@ import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ToolPageManagerScreen() {
+fun ToolPageManagerScreen(initialSection: String = "home") {
     val context = LocalContext.current
     val config = rememberToolPageConfig()
     var home by remember { mutableStateOf(ToolbarViewPreferences.home(context)) }
-    var section by rememberSaveable { mutableStateOf("home") }
+    var section by rememberSaveable(initialSection) { mutableStateOf(initialSection.takeIf { it in setOf("home", "pages", "kaomoji", "formatting", "snippets", "quick") } ?: "home") }
     var collectionId by rememberSaveable { mutableStateOf<String?>(null) }
     var restore by remember { mutableStateOf<(() -> Unit)?>(null) }
     var editCollection by remember { mutableStateOf<ManagedCollection?>(null) }
@@ -178,12 +178,14 @@ fun ToolPageManagerScreen() {
                 Text("Choose and arrange category tabs and " +
 "transformations. Their Unicode conversion rules " +
 "stay built in.")
+                Text("Category tabs", style = MaterialTheme.typography.titleMedium)
                 val categories = ordered(config.formatCategories, FancyTextFormatter.Category.entries.map { it.name })
                 categories.forEachIndexed { i, name ->
                     ManagedRow("${FancyTextFormatter.Category.valueOf(name).title} category", name !in config.hiddenFormatCategories, i, categories.size,
                         { save(config.copy(formatCategories = categories.moved(i, it))) },
                         { enabled -> save(config.copy(hiddenFormatCategories = if (enabled) config.hiddenFormatCategories - name else config.hiddenFormatCategories + name)) }) {}
                 }
+                Text("Formatting styles", style = MaterialTheme.typography.titleMedium)
                 val formats = ordered(config.formats, FancyTextFormatter.styles.map { it.id })
                 formats.forEachIndexed { i, id ->
                     val style = FancyTextFormatter.styles.first { it.id == id }
