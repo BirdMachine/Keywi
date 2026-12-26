@@ -77,6 +77,28 @@ class PrismTideBackdropTest {
     }
 
     @Test
+    fun graphiteUsesStaticNoiseAndPortablePngOnBothSurfaces() {
+        val graphite = ThemeEngine.builtInThemes().single { it.name == "Graphite Mist" }
+        assertEquals(BackdropMode.IMAGE, graphite.backdrop.mode)
+        assertEquals(BackdropMode.IMAGE, graphite.toolbar.mode)
+        assertEquals(graphite.backdrop.mediaUri, graphite.toolbar.mediaUri)
+        assertEquals(KeyBorderStyle.SOLID, graphite.keys.borderStyle)
+        assertTrue(ThemeEngine.missingAssets(context, graphite).isEmpty())
+        val uri = Uri.parse(graphite.backdrop.mediaUri)
+        val original = PrismTideBackdrop.open(context, uri).use { it.readBytes() }
+        assertEquals(listOf(137, 80, 78, 71), original.take(4).map { it.toInt() and 255 })
+        assertTrue(original.size < 150_000)
+        val archive = ByteArrayOutputStream()
+        ThemeEngine.exportPackage(context, graphite, archive)
+        val imported = ThemeEngine.importPackageIntoLibrary(context, ByteArrayInputStream(archive.toByteArray())).getOrThrow()
+        assertEquals(imported.backdrop.mediaUri, imported.toolbar.mediaUri)
+        assertTrue(imported.backdrop.mediaUri!!.endsWith(".png"))
+        assertTrue(ThemeEngine.missingAssets(context, imported).isEmpty())
+        val actual = ThemeAssetStore.assetFile(ThemeAssetStore.directory(context, imported.id), imported.backdrop.mediaUri!!).readBytes()
+        assertTrue(actual.contentEquals(original))
+    }
+
+    @Test
     fun builtInPackExportsRealGifAndRoundTripsWithoutPlatformUri() {
         val theme = ThemeEngine.builtInThemes().single { it.name == "Prism Tide" }
         assertEquals(BackdropMode.GIF, theme.backdrop.mode)

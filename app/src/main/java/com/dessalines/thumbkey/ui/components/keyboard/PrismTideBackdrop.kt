@@ -14,17 +14,35 @@ internal object PrismTideBackdrop {
 
     private val oilUri = Uri.parse("android.resource://${BuildConfig.APPLICATION_ID}/raw/keywi_obsidian_tide")
 
+    private val graphiteUri = Uri.parse("android.resource://${BuildConfig.APPLICATION_ID}/raw/keywi_graphite_mist")
+
     fun resourceId(value: Uri): Int? =
         when (value) {
             uri -> R.raw.keywi_prism_tide
             oilUri -> R.raw.keywi_obsidian_tide
+            graphiteUri -> R.raw.keywi_graphite_mist
             else -> null
         }
 
     fun isPackagedUri(value: Uri): Boolean = resourceId(value) != null
 
+    fun extension(value: Uri): String? = when (value) {
+        uri, oilUri -> "gif"
+        graphiteUri -> "png"
+        else -> null
+    }
+
     fun open(context: Context, value: Uri = uri): InputStream =
         context.resources.openRawResource(requireNotNull(resourceId(value)) { "Unsupported packaged theme asset" })
+
+    fun graphite(): BackdropThemeState =
+        BackdropThemeState(
+            preset = BackdropPreset.CUSTOM,
+            angleDegrees = 90f,
+            stops = listOf(KeyboardGradientStop(0f, Color(0xFF30343D)), KeyboardGradientStop(1f, Color(0xFF343842))),
+            mode = BackdropMode.IMAGE,
+            mediaUri = graphiteUri.toString(),
+        )
 
     fun oilGradient(): BackdropThemeState =
         BackdropThemeState(

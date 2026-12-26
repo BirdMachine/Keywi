@@ -218,7 +218,7 @@ object ThemeEngine {
     }
 
     /** Built-ins are immutable templates. Editing one always forks through beginEditing(). */
-    fun builtInThemes(): List<ThemeDocument> = listOf(neonAviaryTheme(), prismTideTheme(), obsidianTideTheme())
+    fun builtInThemes(): List<ThemeDocument> = listOf(neonAviaryTheme(), prismTideTheme(), obsidianTideTheme(), graphiteMistTheme())
 
     fun listThemes(context: Context): List<ThemeDocument> {
         ensureMigrated(context)
@@ -662,6 +662,42 @@ object ThemeEngine {
             name = "Obsidian Tide",
             backdrop = PrismTideBackdrop.state(dark = true),
             toolbar = PrismTideBackdrop.oilGradient(),
+        )
+
+    private fun graphiteMistTheme(): ThemeDocument =
+        defaultCustom().copy(
+            id = "builtin-graphite-mist",
+            name = "Graphite Mist",
+            backdrop = PrismTideBackdrop.graphite(),
+            toolbar = PrismTideBackdrop.graphite(),
+            toolbarBorderColor = Color(0xFF737986),
+            keys = KeyThemeState(
+                surfaceStyle = KeySurfaceStyle.GRADIENT,
+                surfaceGradient = KeyboardBackdrop(
+                    listOf(
+                        KeyboardGradientStop(0f, Color(0xFF181B22)),
+                        KeyboardGradientStop(.30f, Color(0xFF282C34)),
+                        KeyboardGradientStop(.72f, Color(0xFF393D46)),
+                        KeyboardGradientStop(1f, Color(0xFF1E222A)),
+                    ),
+                    90f,
+                ),
+                surfaceColor = Color(0xFF1D2129),
+                borderStyle = KeyBorderStyle.SOLID,
+                borderColor = Color(0xFF717783),
+                shadowAlpha = .40f,
+                shadowElevation = 3f,
+                glyphColor = Color(0xFFF2F3F7),
+            ),
+            suggestionLozenges = SuggestionLozengeThemeState(
+                surfaceColor = Color(0xFF252A32),
+                borderColor = Color(0xFF737986),
+                currentWordBackgroundColor = Color(0xFF424854),
+                currentWordHighlightColor = Color(0xFFE1E5EB),
+            ),
+            accentFeedback = AccentFeedbackConfig(
+                colors = listOf(Color(0xFFE1E5EB), Color(0xFF77808F)),
+            ),
         )
 
     private fun neonAviaryTheme(): ThemeDocument {

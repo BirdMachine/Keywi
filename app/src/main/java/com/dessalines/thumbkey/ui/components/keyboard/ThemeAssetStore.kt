@@ -63,7 +63,7 @@ object ThemeAssetStore {
             }
         val assets = File(directory(context, destinationId), "assets").apply { check(mkdirs() || isDirectory) }
         val suffix =
-            (extension ?: if (PrismTideBackdrop.isPackagedUri(sourceUri)) "gif" else sourceUri.lastPathSegment?.substringAfterLast('.', "") ?: "")
+            (extension ?: PrismTideBackdrop.extension(sourceUri) ?: sourceUri.lastPathSegment?.substringAfterLast('.', "") ?: "")
                 .lowercase()
                 .takeIf { it.matches(Regex("[a-z0-9]{1,8}")) } ?: "bin"
         if (sourceUri.scheme == "file") {
