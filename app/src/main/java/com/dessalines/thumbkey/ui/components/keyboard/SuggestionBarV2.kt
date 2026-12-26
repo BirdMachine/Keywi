@@ -66,6 +66,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dessalines.thumbkey.IMEService
+import com.dessalines.thumbkey.inputcontext.ContextEnginePolicy
+import com.dessalines.thumbkey.inputcontext.ContextEnginePreferences
 import com.dessalines.thumbkey.diagnostics.KeywiDiagnostics
 import com.dessalines.thumbkey.effects.ActionSoundEngine
 import com.dessalines.thumbkey.effects.SoundEvent
@@ -624,6 +626,23 @@ fun SuggestionBarV2(
                         }
                     }
                 }
+
+                fun pageAllowedNow(): Boolean = page in availableToolbarPages(
+                    configured = ToolPagePreferences.load(ime).visiblePages(),
+                    canOfferInputPalettes = ContextEnginePolicy.evaluate(ime.inputContext, ContextEnginePreferences.load(ime)).canOfferInputPalettes,
+                )
+                ToolPageSettingsShortcut(
+                    page = page,
+                    pickerOpen = pickerOpen,
+                    pageAllowed = page != ToolbarPage.CHARACTERS && (availablePages?.contains(page) ?: pageAllowedNow()),
+                    onOpen = { route ->
+                        if (pageAllowedNow()) {
+                            PaletteSearchCapture.release(clear = true)
+                            onPage(ToolbarPage.CHARACTERS)
+                            openKeywiSettings(ime, route)
+                        }
+                    },
+                )
 
                 ToolbarCycler(
                     page = page,

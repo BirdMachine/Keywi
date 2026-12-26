@@ -9,6 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -25,6 +27,10 @@ import com.dessalines.thumbkey.ui.components.keyboard.CUSTOM_THEME_ID
 import com.dessalines.thumbkey.ui.components.keyboard.KeywiAppearancePreferences
 import com.dessalines.thumbkey.ui.components.keyboard.KeyThemePreferences
 import com.dessalines.thumbkey.ui.components.keyboard.ThemeEngine
+import com.dessalines.thumbkey.ui.components.keyboard.ThemeImportMode
+import com.dessalines.thumbkey.ui.components.keyboard.ThemePackageGroup
+import com.dessalines.thumbkey.ui.components.settings.lookandfeel.ThemeExportSelectionDialog
+import com.dessalines.thumbkey.ui.components.settings.lookandfeel.ThemeImportModeDialog
 import com.dessalines.thumbkey.ui.components.settings.lookandfeel.AdvancedLookAndFeelScreen
 import com.dessalines.thumbkey.ui.components.settings.lookandfeel.ThemeManagerScreen
 import com.dessalines.thumbkey.ui.components.settings.lookandfeel.ThemeEditorPage
@@ -330,4 +336,34 @@ class ThemeManagerCompositionTest {
         }
     }
 
+
+    @Test
+    fun exportGroupsStartCheckedAndCanBeExcluded() {
+        var selected: Set<ThemePackageGroup>? = null
+        compose.setContent {
+            MaterialTheme {
+                ThemeExportSelectionDialog(onDismiss = {}, onConfirm = { selected = it })
+            }
+        }
+        compose.onNodeWithText("Sounds").performScrollTo().assertIsOn().performClick().assertIsOff()
+        compose.onNodeWithText("Keyboard background").performScrollTo().assertIsOn()
+        compose.onNodeWithText("Choose export file").performClick()
+        compose.runOnIdle {
+            assertEquals(ThemePackageGroup.entries.toSet() - ThemePackageGroup.SOUNDS, selected)
+        }
+    }
+
+    @Test
+    fun importLayerModeIsExplicit() {
+        var selected: ThemeImportMode? = null
+        compose.setContent {
+            MaterialTheme {
+                ThemeImportModeDialog(onDismiss = {}, onChoose = { selected = it })
+            }
+        }
+        compose.onNodeWithText("Complete theme").assertIsDisplayed()
+        compose.onNodeWithText("Apply over current").performClick()
+        compose.onNodeWithText("Choose import file").performClick()
+        compose.runOnIdle { assertEquals(ThemeImportMode.OVER_CURRENT, selected) }
+    }
 }
