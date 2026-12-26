@@ -1,8 +1,10 @@
 package com.dessalines.thumbkey.ui.components.settings.lookandfeel
 
 import android.app.Application
+import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.geometry.Offset
@@ -11,11 +13,15 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -29,6 +35,7 @@ import com.dessalines.thumbkey.ui.components.settings.GemSettingsTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,6 +53,11 @@ class ChromaDeskTest {
     private val initial = Color(0x80C87BFF)
     private var applied: Color? = null
     private var dismissed = false
+    private val context get() = RuntimeEnvironment.getApplication()
+
+    @Before fun resetHistory() {
+        context.getSharedPreferences(ChromaRecentColors.PREFS, Context.MODE_PRIVATE).edit().clear().commit()
+    }
 
     private fun show() {
         compose.setContent {
@@ -120,6 +132,108 @@ class ChromaDeskTest {
         compose.runOnIdle { assertEquals(0x805064FF.toInt(), applied!!.toArgb()) }
     }
 
+    @Test fun existingHistoryMigratesWithoutWritesAndKeepsExactArgbMru() {
+        val old = context.getSharedPreferences(ChromaRecentColors.PREFS, Context.MODE_PRIVATE)
+        // Former versions wrote signed decimal packed ARGB. Accept those and unsigned
+        // 32-bit values, reject malformed/out-of-range values, deduplicate exactly.
+        val saved = "-1,4294967295,0,1122867,bad,4294967296,-2147483649,0"
+        old.edit().putString(ChromaRecentColors.KEY, saved).commit()
+        assertEquals(listOf(-1, 0, 0x00112233), ChromaRecentColors.load(context))
+        assertEquals(saved, old.getString(ChromaRecentColors.KEY, null))
+
+        val sameRgbWithDifferentAlpha = 0x40112233
+        assertEquals(
+            listOf(sameRgbWithDifferentAlpha, -1, 0, 0x00112233),
+            ChromaRecentColors.record(context, sameRgbWithDifferentAlpha),
+        )
+        assertEquals(listOf(0x00112233, sameRgbWithDifferentAlpha, -1, 0), ChromaRecentColors.record(context, 0x00112233))
+        repeat(15) { ChromaRecentColors.record(context, it + 100) }
+        assertEquals((114 downTo 103).toList(), ChromaRecentColors.load(context))
+        assertEquals("#00112233", argbHex(0x00112233))
+        assertEquals("#FFFFFFFF", argbHex(-1))
+    }
+
+    @Test fun historyIsSharedBetweenColorEditorsAndOnlyApplyCommitsPreview() {
+        var keyColor: Color? = null
+        var accentColor: Color? = null
+        compose.setContent {
+            MaterialTheme(colorScheme = darkColorScheme()) {
+                GemSettingsTheme(true) {
+                    Column {
+                        ColorEditor("Key color", initial) { keyColor = it }
+                        ColorEditor("Accent color", initial) { accentColor = it }
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("Key color").performClick()
+        compose.onNodeWithText("Recent colors").assertIsDisplayed()
+        compose.onNodeWithText("Apply a color to start your history.").assertIsDisplayed()
+        compose.onNodeWithText("HEX").performScrollTo().performTextReplacement("#00112233")
+        compose.runOnIdle {
+            assertTrue(ChromaRecentColors.load(context).isEmpty())
+            assertNull(keyColor)
+        }
+        compose.onNodeWithText("Cancel").performClick()
+        compose.runOnIdle { assertTrue(ChromaRecentColors.load(context).isEmpty()) }
+
+        compose.onNodeWithText("Key color").performClick()
+        compose.onNodeWithText("HEX").performScrollTo().performTextReplacement("#00112233")
+        compose.onNodeWithText("Apply").performClick()
+        compose.runOnIdle {
+            // The fully transparent color must keep its exact RGB, not only alpha.
+            assertEquals(0x00112233, keyColor!!.toArgb())
+            assertEquals(listOf(0x00112233), ChromaRecentColors.load(context))
+        }
+
+        ChromaRecentColors.record(context, 0x40112233)
+        compose.onNodeWithText("Accent color").performClick()
+        val swatch = compose.onNodeWithContentDescription("Recent color #00112233, opacity 0 percent")
+        swatch.assertIsDisplayed().performClick()
+        swatch.assertIsSelected()
+        compose.onNodeWithText("Selected #00112233").assertIsDisplayed()
+        compose.onNodeWithText("Opacity · 0%").performScrollTo().assertIsDisplayed()
+        compose.runOnIdle {
+            assertNull(accentColor)
+            assertEquals(listOf(0x40112233, 0x00112233), ChromaRecentColors.load(context))
+        }
+        compose.onNodeWithText("Cancel").performClick()
+        compose.runOnIdle { assertEquals(listOf(0x40112233, 0x00112233), ChromaRecentColors.load(context)) }
+
+        compose.onNodeWithText("Accent color").performClick()
+        compose.onNodeWithContentDescription("Recent color #00112233, opacity 0 percent").performClick()
+        compose.onNodeWithText("Apply").performClick()
+        compose.runOnIdle {
+            assertEquals(0x00112233, accentColor!!.toArgb())
+            assertEquals(listOf(0x00112233, 0x40112233), ChromaRecentColors.load(context))
+        }
+    }
+
+    @Config(qualifiers = "w320dp-h400dp")
+    @Test fun narrowHistoryScrollsWithoutHidingApplyOrCancel() {
+        val colors = (0..11).map { 0x80112200.toInt() + it }
+        colors.asReversed().forEach { ChromaRecentColors.record(context, it) }
+        show()
+        compose.onNodeWithText("Scroll ↓").assertIsDisplayed()
+        val row = compose.onNodeWithTag("chroma-recent-colors")
+        if (!row.isDisplayed()) row.performScrollTo()
+        val last = compose.onNodeWithContentDescription("Recent color #8011220B, opacity 50 percent")
+        last.performScrollTo().assertIsDisplayed().performClick()
+        last.assertIsSelected()
+        compose.onNodeWithText("Apply").assertIsDisplayed()
+        compose.onNodeWithText("Cancel").assertIsDisplayed()
+        val file = File("build/outputs/color-review/chroma-desk-compact-recents.png")
+        file.parentFile.mkdirs()
+        compose.onNode(isDialog()).captureToImage().asAndroidBitmap().let { bitmap ->
+            file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        compose.onNodeWithText("Apply").performClick()
+        compose.runOnIdle {
+            assertEquals(0x8011220B.toInt(), applied!!.toArgb())
+            assertEquals(0x8011220B.toInt(), ChromaRecentColors.load(context).first())
+        }
+    }
+
     /** A real app-owned image must survive the panel tint outside the opaque color disc. */
     private fun showWithStripedArtwork() {
         val context = RuntimeEnvironment.getApplication()
@@ -164,7 +278,13 @@ class ChromaDeskTest {
     }
 
     @Test fun rendersActualChromaDesk() {
+        listOf(0x00FF8844, 0x4055AAFF, 0x80C87BFF, 0xCCFF1199, 0xFFFFDD00, 0xFF33EE88, 0xFF4400DD, 0xFF000000, 0xFFFFFFFF).asReversed().forEach {
+            ChromaRecentColors.record(context, it.toInt())
+        }
         showWithStripedArtwork()
+        compose.onNodeWithTag("chroma-disk-panel").assertIsDisplayed()
+        compose.onNodeWithText("Recent colors").assertIsDisplayed()
+        compose.onNodeWithText("Selected #80C87BFF").assertIsDisplayed()
         val file = File("build/outputs/color-review/chroma-desk.png")
         file.parentFile.mkdirs()
         compose.onNode(isDialog()).captureToImage().asAndroidBitmap().let { bitmap ->
