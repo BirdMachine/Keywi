@@ -42,7 +42,7 @@ fun TaskerThemeSettingsScreen(navController: NavController) {
         clipboard.setText(AnnotatedString(value))
     }
 
-    Scaffold(topBar = { GemSettingsTopAppBar("Tasker theme updates", navController) }) { padding ->
+    Scaffold(containerColor = gemSettingsScaffoldColor(), topBar = { GemSettingsTopAppBar("Tasker theme updates", navController) }) { padding ->
         Column(
             Modifier.padding(padding).padding(16.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),

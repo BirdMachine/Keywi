@@ -178,6 +178,7 @@ fun LookAndFeelScreen(
     val scrollState = rememberScrollState()
 
     Scaffold(
+        containerColor = com.dessalines.thumbkey.ui.components.settings.gemSettingsScaffoldColor(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             SimpleTopAppBar(text = "Keyboard tuning", navController = navController)
@@ -188,7 +189,7 @@ fun LookAndFeelScreen(
                     Modifier
                         .padding(padding)
                         .verticalScroll(scrollState)
-                        .background(color = MaterialTheme.colorScheme.surface)
+                        .background(color = com.dessalines.thumbkey.ui.components.settings.gemSettingsScaffoldColor())
                         .imePadding(),
             ) {
                 AdvancedThemeEditorEntry(navController)

@@ -42,14 +42,14 @@ class SettingsDripTest {
 
     @Test fun limitsOpticsAndStylingToAuthorizedScope() {
         listOf(
-            "lookAndFeel",
-            "behavior",
-            "modifyKeys",
-            "advancedKeyWordSelection",
             "setup",
             null,
         ).forEach {
             assertFalse(usesSettingsDrip(it))
+        }
+        listOf("lookAndFeel", "behavior", "modifyKeys", "advancedKeyWordSelection", "gemCuts", "advancedBoards",
+            "contextEngine", "advancedCharacters", "keypressSounds", "taskerThemeUpdates", "advancedDebug").forEach {
+            assertTrue(usesSettingsDrip(it))
         }
         assertTrue(usesSettingsDrip("advancedLookAndFeel"))
         assertTrue(usesSettingsDrip("settings"))

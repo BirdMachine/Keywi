@@ -9,9 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardColors
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,17 +27,17 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import com.dessalines.thumbkey.ui.components.settings.GemSettingsCard
 
 /** Keep editor bodies composed while hidden so even unsaved nested editors survive a toggle. */
 @Composable
 internal fun KeyEditorSection(
     title: String,
-    colors: CardColors = CardDefaults.cardColors(),
     content: @Composable () -> Unit,
 ) {
     var expanded by rememberSaveable { mutableStateOf(true) }
     val focusManager = LocalFocusManager.current
-    Card(colors = colors) {
+    GemSettingsCard {
         Column {
             Row(
                 Modifier.fillMaxWidth()

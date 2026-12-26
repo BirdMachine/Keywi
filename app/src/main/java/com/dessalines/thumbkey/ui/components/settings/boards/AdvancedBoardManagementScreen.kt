@@ -37,6 +37,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import com.dessalines.thumbkey.ui.components.settings.settingsDripSurface
+import com.dessalines.thumbkey.ui.components.settings.gemSettingsScaffoldColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -130,8 +133,10 @@ fun AdvancedBoardManagementScreen(navController: NavController) {
         }
     }
     BackHandler(page != "list") { back() }
-    Scaffold(topBar = {
-        TopAppBar(title = {
+    Scaffold(containerColor = gemSettingsScaffoldColor(), topBar = {
+        TopAppBar(modifier = Modifier.settingsDripSurface(),
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = gemSettingsScaffoldColor()),
+            title = {
             Text(
                 when (page) {
                     "add" -> "Add board"

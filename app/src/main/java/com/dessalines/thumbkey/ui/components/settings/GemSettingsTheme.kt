@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -40,6 +42,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -48,7 +53,9 @@ import me.zhanghai.compose.preference.Preference
 import me.zhanghai.compose.preference.ProvidePreferenceTheme
 
 /** Route-scoped chrome. It never applies a ThemeDocument or writes keyboard preferences. */
-fun usesGemSettingsTheme(route: String?): Boolean = route != null && route != "setup" && route != "advancedKeyWordSelection"
+fun usesGemSettingsTheme(route: String?): Boolean = route != null && route != "setup"
+
+internal val LocalGemSettingsChrome = staticCompositionLocalOf { false }
 
 val LocalKeyboardPreviewColorScheme = staticCompositionLocalOf<ColorScheme?> { null }
 
@@ -81,6 +88,7 @@ fun gemSettingsColors(dark: Boolean): AdvancedSettingsColors =
 fun GemSettingsTheme(
     enabled: Boolean,
     dripEnabled: Boolean = false,
+    route: String? = null,
     content: @Composable () -> Unit,
 ) {
     val power = com.dessalines.thumbkey.ui.components.keyboard.rememberKeywiPowerMode()
@@ -91,7 +99,7 @@ fun GemSettingsTheme(
             outline = basic.outline, text = basic.onSurface, textMuted = basic.onSurfaceVariant,
             accent = basic.primary, onAccent = basic.onPrimary,
         )
-        CompositionLocalProvider(LocalAdvancedSettingsColors provides plain, LocalSettingsDrip provides null) { content() }
+        CompositionLocalProvider(LocalAdvancedSettingsColors provides plain, LocalSettingsDrip provides null, LocalGemSettingsChrome provides false, LocalKeyboardPreviewColorScheme provides basic) { content() }
         return
     }
     if (!enabled) {
@@ -100,6 +108,7 @@ fun GemSettingsTheme(
     }
     val keyboardScheme = MaterialTheme.colorScheme
     val followsKeyboard = rememberSettingsFollowKeyboard()
+    val sectionAccents = rememberSettingsSectionAccents()
     // Removing the media composition also disposes animation callbacks and optics.
     val drip = if (dripEnabled && followsKeyboard) rememberSettingsDrip() else null
     val dark =
@@ -127,10 +136,15 @@ fun GemSettingsTheme(
                 Color.Black.copy(alpha = .04f).compositeOver(baseColors.surfaceRaised.copy(alpha = .84f).compositeOver(Color.Black)),
             ).all { settingsContrastRatio(edge, it) >= 4.5f }
         }
-    val colors = baseColors.copy(accent = readableAccent ?: baseColors.accent)
+    val baseline = baseColors.copy(accent = readableAccent ?: baseColors.accent)
+    val section = settingsSectionForRoute(route)
+    val colors = if (sectionAccents && drip != null && section != null) {
+        sectionSettingsColors(baseline, section, sectionAccentCandidates(drip))
+    } else baseline
     val scheme = gemSettingsScheme(dark, colors)
     CompositionLocalProvider(
         LocalAdvancedSettingsColors provides colors,
+        LocalGemSettingsChrome provides true,
         androidx.compose.material3.LocalContentColor provides colors.text,
         LocalSettingsDrip provides drip,
         LocalKeyboardPreviewColorScheme provides keyboardScheme,
@@ -233,13 +247,17 @@ fun GemSettingsCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        content = content,
-    )
+    if (LocalGemSettingsChrome.current) {
+        Column(modifier.fillMaxWidth().gemPanel(), content = content)
+    } else {
+        Card(
+            modifier = modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(10.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+            content = content,
+        )
+    }
 }
 
 @Composable
@@ -377,4 +395,108 @@ fun GemOutlinedButton(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = if (enabled) .7f else .25f)),
         content = content,
     )
+}
+
+/** Existing settings artwork is behind the page. Avoid opaque Scaffold layers hiding it. */
+@Composable
+fun gemSettingsScaffoldColor(): Color =
+    if (LocalSettingsDrip.current != null) Color.Transparent else MaterialTheme.colorScheme.background
+
+/** Faceted panel for newly unified destinations; leave the home directory's existing finish alone. */
+@Composable
+internal fun Modifier.gemPanel(selected: Boolean = false): Modifier {
+    val colors = LocalAdvancedSettingsColors.current
+    val shape = CutCornerShape(8.dp)
+    val border = if (LocalSettingsDrip.current != null) settingsDripBorder()
+        else Brush.linearGradient(listOf(if (selected) colors.accent else colors.outline, colors.outline))
+    return clip(shape)
+        .background(if (selected) colors.surfaceRaised else colors.surface)
+        .settingsDripSurface(selected)
+        .border(if (selected) 1.5.dp else 1.dp, border, shape)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun GemSettingsStaticTopBar(text: String) {
+    TopAppBar(
+        modifier = Modifier.settingsDripSurface(),
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Outlined.Diamond, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = gemSettingsScaffoldColor()),
+    )
+}
+
+/** Faceted selection chips keep Material's native selection semantics and touch handling. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun GemChoiceChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (!LocalGemSettingsChrome.current) {
+        androidx.compose.material3.FilterChip(selected = selected, onClick = onClick, label = label, modifier = modifier)
+        return
+    }
+    val colors = LocalAdvancedSettingsColors.current
+    androidx.compose.material3.FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = label,
+        modifier = modifier.gemPanel(selected),
+        shape = CutCornerShape(5.dp),
+        colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+            containerColor = Color.Transparent,
+            selectedContainerColor = Color.Transparent,
+            labelColor = colors.text,
+            selectedLabelColor = colors.text,
+        ),
+        border = null,
+    )
+}
+
+/** A compact diamond switch with its original 48dp accessible toggle target. */
+@Composable
+internal fun GemToggle(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
+    description: String? = null,
+) {
+    if (!LocalGemSettingsChrome.current) {
+        androidx.compose.material3.Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+        return
+    }
+    val colors = LocalAdvancedSettingsColors.current
+    val color = if (enabled) colors.accent else colors.textMuted
+    androidx.compose.foundation.layout.Box(
+        Modifier
+            .size(56.dp, 48.dp)
+            .semantics { if (description != null) contentDescription = description }
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.foundation.layout.Box(
+            Modifier
+                .size(40.dp, 24.dp)
+                .clip(CutCornerShape(5.dp))
+                .background(if (checked) colors.surfaceRaised else colors.surface)
+                .settingsDripSurface(checked)
+                .border(1.dp, if (checked) color else colors.outline, CutCornerShape(5.dp))
+                .padding(4.dp),
+            contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
+        ) {
+            Icon(
+                Icons.Outlined.Diamond,
+                contentDescription = null,
+                tint = color,
+                modifier = Modifier.size(15.dp),
+            )
+        }
+    }
 }

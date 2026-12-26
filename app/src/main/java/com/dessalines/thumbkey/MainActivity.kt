@@ -148,7 +148,7 @@ class MainActivity : AppCompatActivity() {
                             com.dessalines.thumbkey.ui.components.settings.lookandfeel.ThemeEditorPageScreen(navController, page)
                         }
                     }
-                    composable("advancedKeyWordSelection") { AdvancedKeyWordSelectionScreen(navController, appSettingsViewModel) }
+                    gemSettingsDestination("advancedKeyWordSelection") { AdvancedKeyWordSelectionScreen(navController, appSettingsViewModel) }
                     gemSettingsDestination("behavior") { BehaviorScreen(navController, appSettingsViewModel) }
                     gemSettingsDestination("advancedInput") { AdvancedInputScreen(navController) }
                     gemSettingsDestination("contextEngine") { ContextEngineScreen() }
@@ -183,6 +183,7 @@ private fun NavGraphBuilder.gemSettingsDestination(
     composable(route) {
         GemSettingsTheme(
             usesGemSettingsTheme(route),
+            route = route,
             dripEnabled =
                 com.dessalines.thumbkey.ui.components.settings
                     .usesSettingsDrip(route),

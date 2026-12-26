@@ -12,19 +12,16 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -67,7 +64,12 @@ import com.dessalines.thumbkey.utils.KeyItemC
 import com.dessalines.thumbkey.utils.KeyboardC
 import com.dessalines.thumbkey.utils.KeyboardLayout
 import com.dessalines.thumbkey.utils.KeyboardMode
-import com.dessalines.thumbkey.utils.SimpleTopAppBar
+import com.dessalines.thumbkey.ui.components.settings.GemSettingsTopAppBar
+import com.dessalines.thumbkey.ui.components.settings.GemSettingsCard
+import com.dessalines.thumbkey.ui.components.settings.GemButton as Button
+import com.dessalines.thumbkey.ui.components.settings.GemChoiceChip as FilterChip
+import com.dessalines.thumbkey.ui.components.settings.GemToggle
+import com.dessalines.thumbkey.ui.components.settings.gemSettingsScaffoldColor
 import com.dessalines.thumbkey.utils.getModifiedKeyboardDefinition
 import com.dessalines.thumbkey.utils.getVisualTextOverride
 import com.dessalines.thumbkey.utils.updateVisualTextOverride
@@ -154,7 +156,8 @@ fun AdvancedKeyWordSelectionScreen(
     }
 
     Scaffold(
-        topBar = { SimpleTopAppBar(text = "Keys & groups", navController = navController) },
+        containerColor = gemSettingsScaffoldColor(),
+        topBar = { GemSettingsTopAppBar(text = "Keys & groups", navController = navController) },
     ) { padding ->
         Column(
             modifier =
@@ -165,30 +168,27 @@ fun AdvancedKeyWordSelectionScreen(
                     .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MATRIX_BLACK),
-                border = BorderStroke(1.dp, MATRIX_DIM),
-            ) {
+            GemSettingsCard {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         "KEYWI // MATRIX EDITOR",
-                        color = MATRIX_GREEN,
+                        color = MaterialTheme.colorScheme.primary,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.5.sp,
                     )
                     Text(
                         "Choose a key, then edit its appearance or switch to actions and character values.",
-                        color = MATRIX_GREEN.copy(alpha = 0.78f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontFamily = FontFamily.Monospace,
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Text(
                         "Layout: ${layout.keyboardDefinition.title}",
-                        color = MATRIX_GREEN,
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontFamily = FontFamily.Monospace,
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(KeyboardMode.MAIN, KeyboardMode.SHIFTED, KeyboardMode.NUMERIC).forEach { mode ->
                             FilterChip(
                                 selected = selectedMode == mode,
@@ -199,7 +199,8 @@ fun AdvancedKeyWordSelectionScreen(
                                     selectedCol = 0
                                     designKeys = setOf("0:0")
                                 },
-                                label = { Text(mode.name.lowercase(), fontFamily = FontFamily.Monospace) },
+                                modifier = Modifier.weight(1f),
+                                label = { Text(mode.name.lowercase(), fontFamily = FontFamily.Monospace, fontSize = 12.sp) },
                             )
                         }
                     }
@@ -276,21 +277,21 @@ fun AdvancedKeyWordSelectionScreen(
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = !effectsHk, onClick = {
                     dismissKeyboard()
                     effectsHk = false
                     selectedRow = 0
                     selectedCol = 0
                     designKeys = setOf("0:0")
-                }, label = { Text("ME-Like matrix") })
+                }, modifier = Modifier.weight(1f), label = { Text("ME-Like matrix") })
                 FilterChip(selected = effectsHk, onClick = {
                     dismissKeyboard()
                     effectsHk = true
                     selectedRow = 0
                     selectedCol = 0
                     designKeys = setOf("0:0")
-                }, label = { Text("HK-Like matrix") })
+                }, modifier = Modifier.weight(1f), label = { Text("HK-Like matrix") })
             }
             if (effectsHk) {
                 HkEffectsMatrix(
@@ -335,18 +336,17 @@ fun AdvancedKeyWordSelectionScreen(
                     selectedKey?.let { key ->
                         KeyEditorSection(
                             title = "Character Values",
-                            colors = CardDefaults.cardColors(containerColor = MATRIX_BLACK, contentColor = MATRIX_GREEN),
                         ) {
                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(
                                     "key${selectedRow}_$selectedCol",
-                                    color = MATRIX_GREEN,
+                                    color = MaterialTheme.colorScheme.primary,
                                     fontFamily = FontFamily.Monospace,
                                     fontWeight = FontWeight.Bold,
                                 )
                                 Text(
                                     "Blank fields inherit the original character. Save values to apply text changes.",
-                                    color = MATRIX_GREEN,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     style = MaterialTheme.typography.bodySmall,
                                 )
                                 RemapEditorGrid(key, overrides)
@@ -394,14 +394,14 @@ fun AdvancedKeyWordSelectionScreen(
                                     }
                                 }
                                 editorMessage?.let {
-                                    Text(it, color = MATRIX_GREEN, fontFamily = FontFamily.Monospace)
+                                    Text(it, color = MaterialTheme.colorScheme.primary, fontFamily = FontFamily.Monospace)
                                 }
                             }
                         }
                     }
                 }
 
-                Card {
+                GemSettingsCard {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("Current word + personal dictionary", style = MaterialTheme.typography.titleMedium)
                         Text(
@@ -456,7 +456,7 @@ private fun SettingSwitchRow(
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        Switch(checked = checked, enabled = enabled, onCheckedChange = onCheckedChange)
+        GemToggle(checked = checked, enabled = enabled, onCheckedChange = onCheckedChange, description = title)
     }
 }
 
@@ -470,8 +470,9 @@ private fun MatrixKeyboardPreview(
     selectedIds: Set<String> = setOf("$selectedRow:$selectedCol"),
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color.Black),
+        colors = CardDefaults.cardColors(containerColor = MATRIX_BLACK),
         border = BorderStroke(1.dp, MATRIX_DIM),
+        shape = CutCornerShape(8.dp),
     ) {
         Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             keyboard.arr.forEachIndexed { row, keys ->
@@ -509,7 +510,7 @@ private fun MatrixKey(
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick),
         colors = CardDefaults.cardColors(containerColor = if (selected) Color(0xFF05240C) else Color(0xFF010804)),
         border = BorderStroke(if (selected) 2.dp else 1.dp, borderColor),
-        shape = RoundedCornerShape(5.dp),
+        shape = CutCornerShape(5.dp),
     ) {
         Column(Modifier.padding(3.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             MatrixLabelRow(key.topLeft, key.top, key.topRight)

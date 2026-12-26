@@ -64,27 +64,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.max
 
-/** Shared artwork for modern settings, including the advanced theme editor. Legacy controls stay isolated. */
-fun usesSettingsDrip(route: String?): Boolean =
-    SettingsSection.entries.any { it.route == route } || route in
-        setOf(
-            "settings",
-            "advancedLookAndFeel",
-            "advancedLookAndFeelEditor",
-            "themeBackground",
-            "themeSuggestions",
-            "themeKeys",
-            "themeTypography",
-            "themeTapEffects",
-            "typingOverlay",
-            "advancedPowerOptions",
-            "clipboardSettings",
-            "backupAndRestore",
-            "about",
-            "otherSettings",
-            "advancedInput",
-            "keypressEffects",
-        )
+/** All registered settings destinations share the same route-scoped artwork; setup is independent. */
+fun usesSettingsDrip(route: String?): Boolean = route == "settings" || settingsSectionForRoute(route) != null
 
 @androidx.annotation.ChecksSdkIntAtLeast(api = 31)
 fun settingsOpticsEnabled(
