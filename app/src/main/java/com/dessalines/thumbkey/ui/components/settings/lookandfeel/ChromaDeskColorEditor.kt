@@ -232,7 +232,13 @@ internal fun ChromaDeskDialog(
                             }
                         }
                         CompositionLocalProvider(LocalSettingsDrip provides artwork) {
-                            Box(Modifier.fillMaxWidth().clip(CutCornerShape(12.dp))) {
+                            val diskPanelShape = CutCornerShape(12.dp)
+                            Box(
+                                Modifier.fillMaxWidth()
+                                    .clip(diskPanelShape)
+                                    .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .42f), diskPanelShape)
+                                    .testTag("chroma-disk-panel"),
+                            ) {
                                 SettingsDripBackdrop(Modifier.matchParentSize(), panel = true)
                                 Box(Modifier.padding(8.dp)) {
                                     ColorFieldPicker(hue, saturation, brightness) { h, s, v -> updateHsv(h, s, v) }

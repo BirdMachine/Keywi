@@ -282,6 +282,7 @@ class ChromaDeskTest {
             ChromaRecentColors.record(context, it.toInt())
         }
         showWithStripedArtwork()
+        compose.onNodeWithTag("chroma-disk-panel").assertIsDisplayed()
         compose.onNodeWithText("Recent colors").assertIsDisplayed()
         compose.onNodeWithText("Selected #80C87BFF").assertIsDisplayed()
         val file = File("build/outputs/color-review/chroma-desk.png")
