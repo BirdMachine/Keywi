@@ -30,6 +30,43 @@ font failure. Font checks describe Keywi's preview only; other applications may
 use different fonts or shaping engines. Installing/downloading a font does not
 grant an Android keyboard the ability to replace system or other apps' fonts.
 
+## Animals (curated)
+
+The **Animals (curated)** filter is a Keywi collection, not a Unicode general
+category. It overlaps Symbols, Letters & scripts, and the other existing
+official-category filters; those are unchanged. The collection covers assigned
+single code points from Unicode 18's animal emoji subgroups (including cat
+and monkey expressions, mythical creatures, feathers, shells, and paw prints)
+except MICROBE, and the official Unikemet E/F/G/H/I/K/L Egyptian sign groups,
+including Extended-A. It also includes a small explicit allowlist of other
+animal depictions: Linear B animal ideograms, Phaistos disc pictographs, legacy
+computing creatures, and horse-shaped chess knights and hybrids. Related
+objects such as a spider web or teddy bear are included when explicitly
+classified or curated. There are no substring guesses: e.g. HOT DOG, computer
+MOUSE, and CRICKET BAT AND BALL are excluded.
+
+This is not a claim that all animal concepts in every writing system are
+enumerated, nor does it add multi-code-point emoji sequences. Hieroglyphs
+remain searchable by their existing official character names, blocks and
+code points (their descriptions are not indexed by the base catalog).
+Block filtering and glyph warnings work just as before.
+
+To regenerate the separate compact classification, using official Unicode
+18.0.0 data:
+
+```sh
+python3 scripts/unicode/generate_animals.py
+python3 scripts/unicode/generate_animals.py --check
+```
+
+For offline regeneration, supply `--source-dir` containing
+[emoji-test.txt](https://www.unicode.org/Public/18.0.0/emoji/emoji-test.txt)
+and [Unikemet.txt](https://www.unicode.org/Public/18.0.0/ucd/Unikemet.txt).
+The generated Kotlin source records the input SHA-256 hashes and exact totals.
+[UAX #57](https://www.unicode.org/reports/tr57/) defines the Egyptian sign
+taxonomy. The main catalog asset is unchanged; no network or extra data fetch
+is needed on the phone.
+
 ## Footprint and execution
 
 The bundled gzip asset is **1,029,574 bytes** (about 0.98 MiB); decompressed TSV is
