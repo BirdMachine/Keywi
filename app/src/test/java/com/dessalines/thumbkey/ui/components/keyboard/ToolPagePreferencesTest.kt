@@ -54,7 +54,13 @@ class ToolPagePreferencesTest {
     }
 
     @Test fun oldKaomojiCollectionsReceiveOnlyNewEntriesAndNewDeletesPersist() {
-        val old = """{"kaomoji":[{"id":"smug","title":"Edited","enabled":false,"entries":[{"text":":3","label":"mine","enabled":false}]},{"id":"custom","title":"Custom","entries":[{"text":"custom"}]}]}"""
+        val old = """
+            {"kaomoji":[
+                {"id":"smug","title":"Edited","enabled":false,
+                 "entries":[{"text":":3","label":"mine","enabled":false}]},
+                {"id":"custom","title":"Custom","entries":[{"text":"custom"}]}
+            ]}
+        """.trimIndent()
         val migrated = ToolPagePreferences.decode(old)
         val group = migrated.kaomoji.first()
         assertEquals("Edited", group.title)
@@ -65,7 +71,8 @@ class ToolPagePreferencesTest {
         assertFalse(group.entries.any { it.text == "(¬‿¬)" }) // Previously removed old default.
         assertEquals(listOf("smug", "custom"), migrated.kaomoji.map { it.id }) // Deleted collections remain deleted.
         assertEquals(listOf("custom"), migrated.kaomoji.last().entries.map { it.text })
-        val edited = migrated.copy(kaomoji = listOf(group.copy(entries = group.entries.filterNot { it.text == ">:3" }), migrated.kaomoji.last()))
+        val updatedGroup = group.copy(entries = group.entries.filterNot { it.text == ">:3" })
+        val edited = migrated.copy(kaomoji = listOf(updatedGroup, migrated.kaomoji.last()))
         assertEquals(edited, ToolPagePreferences.decode(ToolPagePreferences.encode(edited)))
     }
 
