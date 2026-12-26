@@ -52,6 +52,7 @@ fun AboutScreen(navController: NavController) {
                     "A colorful keyboard fork grown from Thumb-Key. Keywi's changes, releases and issue tracker live in its own repository.",
                 )
             }
+            com.dessalines.thumbkey.updates.ReleaseLedSettings()
             AboutLink("Keywi user guide", "Themes, typing, tools and Keywi setup", KEYWI_USER_GUIDE_URL)
             AboutLink("Keywi release history", "Keywi builds and patch notes", "$KEYWI_GITHUB_URL/releases")
             AboutLink("Keywi issue tracker", "Report Keywi bugs and requests here", "$KEYWI_GITHUB_URL/issues")
