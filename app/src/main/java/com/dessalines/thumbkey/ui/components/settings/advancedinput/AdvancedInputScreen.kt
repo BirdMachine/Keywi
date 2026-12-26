@@ -174,7 +174,7 @@ fun ContextEngineScreen() {
                     )
                     ContextSwitchRow(
                         title = "Type :: to find emoji",
-                        summary = "Search local emoji by typing two colons and a name. Tap a result to replace the search, or dismiss to leave the literal text.",
+                        summary = "Type :: and a name to find emoji. Tap to replace the query; dismiss to keep text.",
                         checked = emojiShortcodes,
                         onCheckedChange = {
                             emojiShortcodes = it
