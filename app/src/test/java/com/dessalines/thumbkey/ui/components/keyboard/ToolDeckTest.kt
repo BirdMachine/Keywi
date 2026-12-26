@@ -3,19 +3,25 @@ package com.dessalines.thumbkey.ui.components.keyboard
 import android.app.Application
 import android.graphics.Bitmap
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.test.captureToImage
@@ -154,6 +160,86 @@ class ToolDeckTest {
         compose.runOnIdle { assertFalse(suggestions) }
         compose.onNodeWithContentDescription("Dismiss tool picker").performClick()
         compose.runOnIdle { assertFalse(open); assertEquals(0, underlyingClicks) }
+    }
+
+    @Config(qualifiers = "w800dp-h400dp-land")
+    @Test fun switcherShowsAnHonestAffordanceAndSuggestionStateAcrossThemesAndPages() {
+        var suggestions by mutableStateOf(true)
+        var picker by mutableStateOf(false)
+        var page by mutableStateOf(ToolbarPage.CHARACTERS)
+        var dark by mutableStateOf(true)
+        var width by mutableStateOf(200)
+        val pages = listOf(ToolbarPage.CHARACTERS, ToolbarPage.UNICODE, ToolbarPage.QUICK_SETTINGS)
+        ToolbarViewPreferences.setIconStyle(context, ToolbarIconStyle.LIGHT)
+        compose.setContent {
+            MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
+                Row(Modifier.width(width.dp).height(34.dp).background(MaterialTheme.colorScheme.surface).testTag("switcher-host")) {
+                    Box(Modifier.weight(1f)) { Text(page.title) }
+                    ToolbarCycler(
+                        page = page,
+                        enabled = suggestions,
+                        onToggle = { suggestions = !suggestions },
+                        onPage = { page = it },
+                        availablePages = pages,
+                        pickerOpen = picker,
+                        onTogglePicker = { picker = !picker },
+                    )
+                }
+            }
+        }
+        assertEquals(1f, toolbarSuggestionOpacity(true), 0f)
+        assertTrue(toolbarSuggestionOpacity(false) in 0.5f..0.9f)
+        fun capture(name: String) {
+            val file = File("build/outputs/tool-page-review/toolbar-switcher-$name.png")
+            file.parentFile!!.mkdirs()
+            file.outputStream().use {
+                compose.onNodeWithTag("switcher-host").captureToImage().asAndroidBitmap()
+                    .compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+        }
+        val initialBounds = compose.onNodeWithContentDescription("Character input, page 1 of 3").fetchSemanticsNode().boundsInRoot
+        compose.onNodeWithContentDescription("Character input, page 1 of 3")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Suggestions on"))
+        compose.onNodeWithTag("toolbar-picker-cue", useUnmergedTree = true).assertExists()
+        capture("compact-on")
+        compose.runOnIdle { suggestions = false }
+        compose.onNodeWithContentDescription("Character input, page 1 of 3")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Suggestions off"))
+        capture("compact-off")
+        compose.runOnIdle { page = ToolbarPage.UNICODE }
+        compose.mainClock.advanceTimeBy(220)
+        compose.onNodeWithContentDescription("Unicode library, page 2 of 3")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Suggestions off"))
+        assertEquals(initialBounds, compose.onNodeWithContentDescription("Unicode library, page 2 of 3").fetchSemanticsNode().boundsInRoot)
+        capture("unicode-off")
+        compose.runOnIdle {
+            dark = false
+            width = 600
+            suggestions = true
+            ToolbarViewPreferences.setIconStyle(context, ToolbarIconStyle.DARK)
+        }
+        compose.onNodeWithContentDescription("Unicode library, page 2 of 3")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Suggestions on"))
+        compose.onNodeWithTag("toolbar-picker-cue", useUnmergedTree = true).assertExists()
+        capture("wide-light-on")
+        compose.runOnIdle { suggestions = false }
+        capture("wide-light-off")
+        compose.onNodeWithContentDescription("Unicode library, page 2 of 3").performTouchInput { click() }
+        compose.mainClock.advanceTimeBy(600)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Close tool picker")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Suggestions off"))
+        compose.onNodeWithTag("toolbar-picker-cue", useUnmergedTree = true).assertDoesNotExist()
+        capture("open")
+        compose.onNodeWithContentDescription("Close tool picker").performTouchInput { click() }
+        compose.mainClock.advanceTimeBy(600)
+        compose.waitForIdle()
+        compose.runOnIdle { ToolbarViewPreferences.setLegacySingleTap(context, true) }
+        compose.onNodeWithTag("toolbar-picker-cue", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Unicode library, page 2 of 3").performTouchInput { click() }
+        compose.mainClock.advanceTimeBy(600)
+        compose.waitForIdle()
+        compose.runOnIdle { assertTrue(suggestions); assertFalse(picker) }
     }
 
     @Test fun diamondTapOpensDeckWhileDoubleTapAndSwipeStillNavigate() {
