@@ -196,7 +196,7 @@
     <string name="settings_entry_layouts_keywords">language qwerty letters mapping</string>
     <string name="settings_entry_tuning">Keyboard tuning</string>
     <string name="settings_entry_tuning_summary">Size, position, base palette, labels, timing and vibration</string>
-    <string name="settings_entry_tuning_keywords">height width padding scale haptics feedback</string>
+    <string name="settings_entry_tuning_keywords">height width padding scale haptics feedback control legends ctrl alt tab escape arrows cursor keyboard labels</string>
     <string name="settings_entry_keys">Keys &amp; groups</string>
     <string name="settings_entry_keys_summary">Style selected keys and assign gesture actions and character values</string>
     <string name="settings_entry_keys_keywords">matrix remapper key word selection assignments tasker</string>
@@ -268,4 +268,6 @@
     <string name="settings_search_empty">No matching settings. Try another word.</string>
     <string name="settings_search_scope">Searches all sections. Results open the page containing the control.</string>
     <string name="settings_feedback_cycle">%1$s · tap to switch to %2$s</string>
+    <string name="show_control_legends">Show control legends</string>
+    <string name="show_control_legends_description">Show existing control actions and cursor hints independently of hidden letters and symbols. Does not change the key or gesture actions.</string>
 </resources>
