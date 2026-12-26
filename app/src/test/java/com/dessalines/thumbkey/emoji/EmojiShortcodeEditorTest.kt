@@ -31,7 +31,7 @@ class EmojiShortcodeEditorTest {
             return true
         }
         override fun commitText(text: CharSequence?, newCursorPosition: Int): Boolean {
-            before += text.orEmpty()
+            before += text?.toString().orEmpty()
             return true
         }
     }
