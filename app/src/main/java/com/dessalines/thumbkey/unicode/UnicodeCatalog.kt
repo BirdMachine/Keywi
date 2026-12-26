@@ -22,6 +22,7 @@ object UnicodeCategories {
         UnicodeCategory("marks", "Combining marks"),
         UnicodeCategory("separators", "Spaces & separators"),
         UnicodeCategory("other", "Controls & format"),
+        UnicodeCategory(UnicodeAnimalCategory.ID, UnicodeAnimalCategory.LABEL),
     )
 }
 
@@ -71,7 +72,11 @@ class UnicodeCatalog(val version: String, val entries: List<UnicodeEntry>) {
         var inspected = 0
         val matches = entries.asSequence().filter { entry ->
             if (inspected++ % 256 == 0) ensureActive()
-            (categoryId == "all" || entry.groupId == categoryId) &&
+            (when (categoryId) {
+                "all" -> true
+                UnicodeAnimalCategory.ID -> UnicodeAnimalCategory.contains(entry.codePoint)
+                else -> entry.groupId == categoryId
+            }) &&
                 (block == null || entry.block == block) &&
                 when {
                     exactCodePoint != null -> entry.codePoint == exactCodePoint
