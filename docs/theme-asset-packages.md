@@ -22,3 +22,11 @@ Unreadable legacy media references are retained and reported in Theme Manager. O
 Theme manager exports through `ActivityResultContracts.CreateDocument("application/zip")` and imports through `OpenDocument`. The user chooses a document location; providers such as Drive are supplied by Android and installed apps. This is provider access, not cloud sync. Export currently reports success without a destination label or an immediate share action.
 
 `ThemeDocument` schema 4 serializes key-flash/fade/trail settings through `accentFeedback`. `ActionSoundPreferences`, typing-overlay preferences and geometry/layout remain separate. A portable theme does not capture a complete keyboard setup. Legacy schema 3 packages leave existing feedback settings unchanged.
+
+## Selective export and layering (schema 5)
+
+The Saved themes export dialog starts with all eight groups checked: keyboard background, toolbar, keys, suggestions, font, accent feedback, sounds, and keypress GIF effects. Omitted settings and their assets are not written. The ZIP manifest declares `includedGroups`; a present group is atomic, so disabled effects, empty lists, and a null system-default font are explicit choices.
+
+Import offers Complete theme (Keywi defaults for missing groups) and Apply over current (take a copy of active settings, then replace only selected groups). Both create a new independent saved theme, never activate it or overwrite Custom. Users can select Apply and undo their last application from the manager. Existing full JSON/ZIP documents and automation entry points retain their old behavior, including legacy themes leaving global sound/GIF settings alone.
+
+Only included referenced media is copied. Imported effects are stored with the library theme; activation makes content-addressed app-owned live copies under `configuration-media` so later deletion of the saved theme cannot break feedback. This is the same private media root anticipated by Cloud Nest; live OAuth and cross-device restore still require independent acceptance testing. The format is bounded by existing ZIP size/entry limits plus sound and effect asset size limits. No clipboard, dictionary, credentials, power mode or global feedback master settings are exported.
