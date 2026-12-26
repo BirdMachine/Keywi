@@ -96,7 +96,7 @@ object ThemeAssetStore {
 
                     "android.resource" -> {
                         require(PrismTideBackdrop.isPackagedUri(sourceUri)) { "Unsupported packaged theme asset" }
-                        PrismTideBackdrop.open(context)
+                        PrismTideBackdrop.open(context, sourceUri)
                     }
 
                     "content" -> {
@@ -182,7 +182,7 @@ object ThemeAssetStore {
             if (uri.scheme == "file") {
                 File(requireNotNull(uri.path)).isFile
             } else if (PrismTideBackdrop.isPackagedUri(uri)) {
-                PrismTideBackdrop.open(context).use { true }
+                PrismTideBackdrop.open(context, uri).use { true }
             } else if (uri.scheme == "content") {
                 context.contentResolver.openInputStream(uri)?.use { true } ?: false
             } else {

@@ -2,6 +2,7 @@ package com.dessalines.thumbkey.ui.components.keyboard
 
 import android.content.Context
 import android.net.Uri
+import androidx.compose.ui.graphics.Color
 import com.dessalines.thumbkey.BuildConfig
 import com.dessalines.thumbkey.R
 import java.io.File
@@ -11,14 +12,36 @@ import java.io.InputStream
 internal object PrismTideBackdrop {
     private val uri = Uri.parse("android.resource://${BuildConfig.APPLICATION_ID}/raw/keywi_prism_tide")
 
-    fun isPackagedUri(value: Uri): Boolean = value == uri
+    private val oilUri = Uri.parse("android.resource://${BuildConfig.APPLICATION_ID}/raw/keywi_obsidian_tide")
 
-    fun open(context: Context): InputStream = context.resources.openRawResource(R.raw.keywi_prism_tide)
+    fun resourceId(value: Uri): Int? =
+        when (value) {
+            uri -> R.raw.keywi_prism_tide
+            oilUri -> R.raw.keywi_obsidian_tide
+            else -> null
+        }
 
-    fun state(): BackdropThemeState =
-        BackdropThemePreferences.stateForPreset(BackdropPreset.BIRDIE_RAINBOW).copy(
+    fun isPackagedUri(value: Uri): Boolean = resourceId(value) != null
+
+    fun open(context: Context, value: Uri = uri): InputStream =
+        context.resources.openRawResource(requireNotNull(resourceId(value)) { "Unsupported packaged theme asset" })
+
+    fun oilGradient(): BackdropThemeState =
+        BackdropThemeState(
+            preset = BackdropPreset.CUSTOM,
+            angleDegrees = 135f,
+            stops = listOf(
+                KeyboardGradientStop(0f, Color(0xFF16091D)),
+                KeyboardGradientStop(1f / 3f, Color(0xFF2A2010)),
+                KeyboardGradientStop(2f / 3f, Color(0xFF06242A)),
+                KeyboardGradientStop(1f, Color(0xFF160E30)),
+            ),
+        )
+
+    fun state(dark: Boolean = false): BackdropThemeState =
+        (if (dark) oilGradient() else BackdropThemePreferences.stateForPreset(BackdropPreset.BIRDIE_RAINBOW)).copy(
             mode = BackdropMode.GIF,
-            mediaUri = uri.toString(),
+            mediaUri = (if (dark) oilUri else uri).toString(),
         )
 
     @Suppress("DEPRECATION")

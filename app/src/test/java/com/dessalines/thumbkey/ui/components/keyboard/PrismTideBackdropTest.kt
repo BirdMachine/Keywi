@@ -55,6 +55,28 @@ class PrismTideBackdropTest {
     }
 
     @Test
+    fun oilAlternativeHasIndependentPackagedGifAndDarkStaticToolbar() {
+        val oil = ThemeEngine.builtInThemes().single { it.name == "Obsidian Tide" }
+        val bright = ThemeEngine.builtInThemes().single { it.name == "Prism Tide" }
+        assertEquals(BackdropMode.GIF, oil.backdrop.mode)
+        assertEquals(BackdropMode.COLORFUL, oil.toolbar.mode)
+        assertEquals(BackdropPreset.CUSTOM, oil.toolbar.preset)
+        assertFalse(oil.backdrop.mediaUri == bright.backdrop.mediaUri)
+        val oilBytes = PrismTideBackdrop.open(context, Uri.parse(oil.backdrop.mediaUri)).use { it.readBytes() }
+        assertEquals("GIF89a", oilBytes.take(6).toByteArray().toString(Charsets.US_ASCII))
+        assertTrue(oilBytes.size < 1_600_000)
+        assertFalse(oilBytes.contentEquals(PrismTideBackdrop.open(context).use { it.readBytes() }))
+        assertTrue(ThemeEngine.missingAssets(context, oil).isEmpty())
+        val archive = ByteArrayOutputStream()
+        ThemeEngine.exportPackage(context, oil, archive)
+        val imported = ThemeEngine.importPackageIntoLibrary(context, ByteArrayInputStream(archive.toByteArray())).getOrThrow()
+        assertTrue(imported.backdrop.mediaUri!!.startsWith("assets/"))
+        assertTrue(ThemeEngine.missingAssets(context, imported).isEmpty())
+        val actual = ThemeAssetStore.assetFile(ThemeAssetStore.directory(context, imported.id), imported.backdrop.mediaUri!!).readBytes()
+        assertTrue(oilBytes.contentEquals(actual))
+    }
+
+    @Test
     fun builtInPackExportsRealGifAndRoundTripsWithoutPlatformUri() {
         val theme = ThemeEngine.builtInThemes().single { it.name == "Prism Tide" }
         assertEquals(BackdropMode.GIF, theme.backdrop.mode)

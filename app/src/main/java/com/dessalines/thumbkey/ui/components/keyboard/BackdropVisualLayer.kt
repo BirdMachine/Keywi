@@ -26,7 +26,7 @@ private fun decodeModernBackdrop(
 ): Drawable {
     val source =
         if (PrismTideBackdrop.isPackagedUri(uri)) {
-            ImageDecoder.createSource(context.resources, com.dessalines.thumbkey.R.raw.keywi_prism_tide)
+            ImageDecoder.createSource(context.resources, requireNotNull(PrismTideBackdrop.resourceId(uri)))
         } else {
             ImageDecoder.createSource(context.contentResolver, uri)
         }
