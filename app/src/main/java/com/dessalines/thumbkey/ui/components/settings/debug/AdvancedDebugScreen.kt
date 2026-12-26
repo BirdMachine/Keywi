@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -103,7 +102,8 @@ fun AdvancedDebugScreen(navController: NavController) {
     }
 
     Scaffold(
-        topBar = { CenterAlignedTopAppBar(title = { Text("Debug & Diagnostics") }) },
+        containerColor = com.dessalines.thumbkey.ui.components.settings.gemSettingsScaffoldColor(),
+        topBar = { com.dessalines.thumbkey.ui.components.settings.GemSettingsStaticTopBar("Debug & Diagnostics") },
     ) { padding ->
         LazyColumn(
             modifier = Modifier.padding(padding).padding(horizontal = 16.dp).fillMaxSize(),

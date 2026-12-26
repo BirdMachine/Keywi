@@ -241,7 +241,7 @@
     <string name="settings_entry_key_tasks_keywords">automation tasks action icon</string>
     <string name="settings_entry_settings_appearance">Follow keyboard theme in settings</string>
     <string name="settings_entry_settings_appearance_summary">Use keyboard artwork and borders on supported settings pages</string>
-    <string name="settings_entry_settings_appearance_keywords">settings appearance chrome clean</string>
+    <string name="settings_entry_settings_appearance_keywords">settings appearance chrome clean section color accents tint visual gem</string>
     <string name="settings_entry_power">Power options</string>
     <string name="settings_entry_power_summary">Balance motion, effects and refresh rate against battery use</string>
     <string name="settings_entry_power_keywords">battery performance conserved restricted unbridled desperate</string>

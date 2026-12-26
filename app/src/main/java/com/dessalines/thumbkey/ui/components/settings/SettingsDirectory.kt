@@ -73,3 +73,14 @@ internal fun matchesSettingsSearch(query: String, vararg fields: String): Boolea
     val words = query.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
     return words.all { word -> fields.any { it.contains(word, ignoreCase = true) } }
 }
+
+/** Visual ownership only. Legacy/deep-link routes keep their existing destinations. */
+internal fun settingsSectionForRoute(route: String?): SettingsSection? {
+    if (route == null || route == "setup") return null
+    return SettingsSection.entries.firstOrNull { it.route == route } ?: when (route) {
+        "advancedLookAndFeelEditor" -> SettingsSection.APPEARANCE
+        "typingOverlay", "keypressEffects" -> SettingsSection.APPEARANCE
+        "advancedInput" -> SettingsSection.TYPING
+        else -> settingsDirectory.firstOrNull { it.route == route }?.section
+    }
+}

@@ -43,7 +43,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
@@ -86,14 +85,14 @@ fun GemCutSettingsScreen(
                 getModifiedKeyboardDefinition(layout, modifications) ?: layout.keyboardDefinition
             }
         }
-    val dark = MaterialTheme.colorScheme.background.luminance() < .5f
-    val colors = gemSettingsColors(dark)
+    val colors = LocalAdvancedSettingsColors.current
 
     CompositionLocalProvider(LocalAdvancedSettingsColors provides colors) {
         Scaffold(
-            containerColor = colors.background,
+            containerColor = gemSettingsScaffoldColor(),
             topBar = {
                 TopAppBar(
+                    modifier = Modifier.settingsDripSurface(),
                     title = {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Icon(Icons.Outlined.Diamond, contentDescription = null, tint = colors.accent)
@@ -107,7 +106,7 @@ fun GemCutSettingsScreen(
                     },
                     colors =
                         TopAppBarDefaults.topAppBarColors(
-                            containerColor = colors.background,
+                            containerColor = gemSettingsScaffoldColor(),
                             titleContentColor = colors.text,
                             navigationIconContentColor = colors.accent,
                         ),

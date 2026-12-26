@@ -10,7 +10,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -79,7 +78,7 @@ fun ToolPageManagerScreen() {
     }
     Scaffold(
         containerColor = if (LocalSettingsDrip.current != null) Color.Transparent else MaterialTheme.colorScheme.background,
-        topBar = { CenterAlignedTopAppBar(title = { Text(heading) }) },
+        topBar = { com.dessalines.thumbkey.ui.components.settings.GemSettingsStaticTopBar(heading) },
     ) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (section != "home") TextButton(onClick = { if (collectionId != null) collectionId = null else section = "home" }) {
