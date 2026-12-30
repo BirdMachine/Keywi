@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Keywi · First Flight</title>
+<style>
+:root{color-scheme:dark;--ink:#100f20;--panel:#201b32;--paper:#f9f3ff;--muted:#c9badd;--cyan:#77f4ef;--pink:#ff80cc;--amber:#ffda82}
+*{box-sizing:border-box}body{margin:0;background:var(--ink);font-family:system-ui,sans-serif;color:var(--paper);font-size:16px;line-height:1.5}
+main{max-width:760px;margin:auto;padding:clamp(14px,4vw,28px);min-height:100vh}
+header{display:flex;justify-content:space-between;align-items:center;color:var(--cyan);font:700 13px/1.2 system-ui,sans-serif;letter-spacing:.13em;border-bottom:1px solid #51415e;padding-bottom:12px;gap:12px}
+h1{font-size:clamp(30px,7vw,42px);line-height:1.05;margin:26px 0 12px;font-weight:850}
+h2{font-size:20px;color:var(--cyan);margin:0 0 8px;line-height:1.2}
+p{color:var(--muted);margin:10px 0 18px}
+.card,.choice,.pad{margin:12px 0;padding:16px;background:var(--panel);border:1px solid #605070;position:relative;clip-path:polygon(0 9px,9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%)}
+.choice{border-color:var(--cyan)}.choice.pink{border-color:var(--pink)}.choice.amber{border-color:var(--amber)}
+.choice h2{margin:0;color:inherit}.choice p{margin:7px 0 0}.choice button{width:100%;text-align:left;font:bold 18px/1.2 system-ui;border:0;padding:0;background:none;color:inherit;min-height:44px}
+button{border:1px solid var(--cyan);background:var(--panel);color:var(--cyan);font:650 16px system-ui,sans-serif;padding:13px 16px;min-height:48px;cursor:pointer;clip-path:polygon(0 7px,7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.ghost{border-color:var(--muted);color:var(--muted)}.pink{color:var(--pink);border-color:var(--pink)}.amber{color:var(--amber);border-color:var(--amber)}
+.stack{display:grid;gap:9px;margin:14px 0}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}small{color:var(--muted);letter-spacing:.08em}.legend{white-space:pre-line;font-size:24px;line-height:1.2;color:var(--amber);padding:10px 0}
+.pad{height:140px;width:100%;display:grid;place-content:center;touch-action:none;user-select:none;font-size:38px;font-weight:800;color:var(--pink);border:2px solid var(--pink)}
+.progress{font-weight:700;color:var(--amber);letter-spacing:.12em}#feedback{min-height:26px;color:var(--cyan);margin:0}
+input,textarea{width:100%;min-height:48px;margin:12px 0;border:1px solid var(--muted);color:var(--paper);background:var(--ink);padding:12px;font:inherit;border-radius:0}
+.art{width:100%;height:160px;display:block;background:var(--panel);border:1px solid #51415e}
+footer{border-top:1px solid #51415e;padding:16px 0;margin-top:25px}
+.result{font-size:30px;line-height:1}
+@media(prefers-reduced-motion:no-preference){button:active{opacity:.65}}
+</style></head>
+<body><main>
+<header><span>◇ KEYWI / FIRST FLIGHT<br><small>INTERACTIVE DESIGN PROOF • offline</small></span><button class="ghost" id="skip">Skip</button></header>
+<div id="app"></div><footer><small>Prototype only. Real Keywi settings remain untouched; sample gestures use the default ME-like swipe model. No practice text is saved or sent.</small></footer>
+</main>
+<script>
+const guide=[
+["01","Tap & swipe","Tap a key for its center action; press and drag toward a surrounding action. In ME-Like the central 3×3 key surface supports directional swipes. Actual legends and assignments vary.","↖  ↑  ↗\n←  ●  →\n↙  ↓  ↘"],
+["02","Cut ≠ layout ≠ theme","Gem cut chooses geometry. Character layout determines actions. Theme changes appearance. HK-Like is experimental and row-based; this swipe example is ME-Like.","▦ + Aa + ◇"],
+["03","Meet the Tool Deck","Tap the toolbar diamond to reveal tools. By default swipe down for next view or up for previous. Scroll suggestions horizontally. Invert direction or change single tap in Toolbar Controls.","◇ 𝕱 ☺ U+ ⚙"],
+["04","Shortcuts & formatting","Default double-tap returns home, triple-tap opens Quick Settings, hold configures toolbar controls. Formatting, Kaomoji and Unicode views add characters and styles. The actual shortcuts can be changed.","◇◇ / ◇◇◇ / HOLD"],
+["05","Find emoji","Optional: Settings → Typing → Field adaptation (Context Engine) → Type :: to find emoji. Type ::fish in an ordinary input and tap the result. Dismiss to keep literal text. Off by default; unavailable in sensitive fields.","::fish → 🐟"],
+["06","Make it yours","Settings search finds theme, gesture, key-mapping, custom board and sound controls. A and B sides each have nine custom keys. Test your changes in a real text area."]
+];
+const parts=[
+["Airframe / fit","Choose gem cut, size and character layout.",[["Gem cuts","gemCuts"],["Keyboard tuning","lookAndFeel"],["Character layouts & key choices","settingsSection/layout"]]],
+["Wings / paint","Keep your starter/default look or explore theme, background, key and font controls.",[["Theme manager","advancedLookAndFeel"],["Appearance controls","settingsSection/appearance"]]],
+["Control surfaces","Tune gestures, key choices and boards.",[["Gestures & typing behavior","behavior"],["Key & word selection","advancedKeyWordSelection"],["Board management","advancedBoards"]]],
+["Instrument panel","Explore character tools, context adaptation, emoji search and clipboard.",[["Character tools","advancedCharacters"],["Context Engine","contextEngine"],["Clipboard","clipboardSettings"]]],
+["Flight effects","Pick effects, feedback, sound and vibration, or keep things quiet.",[["Keypress effects","keypressEffects"],["Keypress sounds","keypressSounds"],["Feedback and sound","settingsSection/sound"]]],
+["Flight log","Back up settings and check power options.",[["Backup and restore","backupAndRestore"],["Power options","advancedPowerOptions"]]]
+];
+let mode="choose", station=0, part=0, feedback="",query="";
+const app=document.querySelector("#app");
+function flightAdvance(step,event){const expected=["tap","right","deck","down","fish"];return expected[step]===event?step+1:step}
+function direction(dx,dy,min=22){if(dx>=min&&dx>Math.abs(dy)*1.3)return"right";if(dy>=min&&dy>Math.abs(dx)*1.3)return"down";return null}
+function h(tag,text,cls){let e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
+function button(label,fn,cls=""){let e=h("button",label,cls);e.type="button";e.addEventListener("click",fn);return e}
+function stack(...nodes){let e=h("div","","stack");e.append(...nodes);return e}
+function card(n,t,b,d){let e=h("section","","card");e.append(h("h2",n+"  "+t));if(d)e.append(h("div",d,"legend"));e.append(h("p",b));return e}
+function choose(m){mode=m;station=0;part=0;feedback="";query="";render();window.scrollTo(0,0)}
+function finish(){mode="finish";render();window.scrollTo(0,0)}
+function act(event){let next=flightAdvance(station,event);feedback=next===station?"Not quite. No penalty — try the indicated action again.":"✓ Station cleared!";station=next;render()}
+function swipePad(label){let e=h("div",label,"pad"),start=null;
+e.addEventListener("pointerdown",p=>{start=[p.clientX,p.clientY];e.setPointerCapture(p.pointerId)});
+e.addEventListener("pointercancel",()=>{start=null});
+e.addEventListener("pointerup",p=>{if(!start)return;const result=direction(p.clientX-start[0],p.clientY-start[1]);start=null;act(result)});
+return e}
+function practice(){let e=h("div","","card");e.append(h("h2","Live practice area"),h("p","Type with your current keyboard. This browser preview is not an Android IME."));let textarea=document.createElement("textarea");textarea.placeholder="Try some text…";e.append(textarea,button("Clear",()=>{textarea.value=""},"ghost"));return e}
+function gliderArt(){let wrapper=document.createElement("div");let wing=part>=1?'<path d="M85 100 L210 60 L340 100 L210 85Z" fill="'+(part>=2?'#77f4ef':'#c9badd')+'" fill-opacity=".8" stroke="#ffda82" stroke-width="2"/>':"";
+wrapper.innerHTML='<svg class="art" viewBox="0 0 400 160" role="img" aria-label="Little kiwi assembling a glider"><path d="M28 138H372" stroke="#605070"/><path d="M85 100L210 60L340 100M210 60V130" fill="none" stroke="#ffda82" stroke-width="4"/>'+wing+(part>=3?'<circle cx="210" cy="91" r="8" fill="#ff80cc"/>':'')+(part>=4?'<circle cx="100" cy="107" r="4" fill="#77f4ef"/><circle cx="320" cy="107" r="4" fill="#ff80cc"/>':'')+'<ellipse cx="67" cy="96" rx="39" ry="32" fill="#b98355"/><circle cx="97" cy="73" r="22" fill="#b98355"/><path d="M114 75L155 82" stroke="#ffda82" stroke-width="6" stroke-linecap="round"/><circle cx="102" cy="68" r="4" fill="#100f20"/><path d="M55 123L49 138M75 123L82 138" stroke="#ffda82" stroke-width="4" stroke-linecap="round"/></svg>';
+return wrapper}
+function render(){
+app.replaceChildren();
+if(mode==="choose"){
+app.append(h("h1","Choose your launch"),h("p","Learn the controls your way, or take time to build a custom glider. Everything can be replayed."));
+[["01 / Read the field guide","A scroll-through reference with diagrams and existing settings.","guide",""],["02 / Play Flight School","Five hands-on stations. No time limit, no changes to actual settings.","flight","pink"],["03 / Build your glider","An optional six-part customization tour. Around 10–20 minutes in the actual app.","wizard","amber"]].forEach(([label,desc,dest,cls])=>{let c=h("section","","choice "+cls);c.append(button(label,()=>choose(dest)),h("p",desc));app.append(c)});
+app.append(button("I know my way around",finish,"ghost"));
+}else if(mode==="guide"){
+app.append(h("h1","Field guide"),h("p","Default controls; your cut, custom layout and preferences may differ."));
+guide.forEach(g=>app.append(card(...g)));
+app.append(practice(),stack(button("Try Flight School instead",()=>choose("flight"),"pink"),button("Finish",finish),button("Choose another route",()=>choose("choose"),"ghost")));
+}else if(mode==="flight"){
+app.append(h("h1","Flight School"),h("div","STATIONS "+Math.min(station,5)+" / 5   "+"◆".repeat(Math.min(station,5))+"◇".repeat(5-Math.min(station,5)),"progress"),h("p","Practice board • actual input stays independent."));
+let status=h("p",feedback);status.id="feedback";status.setAttribute("role","status");app.append(status);
+if(station===0){app.append(card("01","Take off","Tap the center action."),button("●  A",()=>act("tap"),"pad"))}
+if(station===1){app.append(card("02","Catch the wind","Swipe right across the simulated key."),swipePad("● →"),button("Accessible alternative: right →",()=>act("right"),"ghost"))}
+if(station===2){app.append(card("03","Discover the deck","Tap the diamond to reveal the toolbox."),button("◇ Open Tool Deck",()=>act("deck"),"pink"))}
+if(station===3){app.append(card("04","Change your view","Default down swipe selects the next page; up selects the previous."),h("div","Tool Deck  𝕱 ☺ U+ ⚙","legend"),swipePad("◇ ↓"),button("Accessible alternative: down ↓",()=>act("down"),"ghost"))}
+if(station===4){
+app.append(card("05","Catch a fish","Enter ::fish, then pick the little fish."));
+let input=document.createElement("input");input.placeholder="::fish";input.setAttribute("aria-label","Emoji query");input.value=query;let rail=h("div","","row");
+function results(){rail.replaceChildren();if(/^::(?:f(?:i(?:s(?:h)?)?)?)?$/i.test(query)){["🐟","🐠","🎣"].forEach(f=>rail.append(button(f,()=>{if(f==="🐟")act("fish");else{feedback="Choose the little fish 🐟";status.textContent=feedback}},"result")))}}
+input.addEventListener("input",()=>{query=input.value;results()});app.append(input,button("Insert demo: ::fish",()=>{query="::fish";input.value=query;results()}),rail);results();
+}
+if(station===5){app.append(h("h1","Flight cleared! ✦"),h("p","Five out of five. No score stored."),practice(),stack(button("Finish",finish),button("Replay Flight School",()=>choose("flight"),"pink")))}
+app.append(stack(button("Switch to field guide",()=>choose("guide"),"ghost"),button("Choose another route",()=>choose("choose"),"ghost")));
+}else if(mode==="wizard"){
+app.append(h("h1","Glider workshop"),h("p","Optional • 10–20 min in the app. Keep your selected theme if you like it. Settings links in this preview are simulated; the Android branch routes to real settings and Back returns here."),gliderArt());
+if(part===parts.length){app.append(h("h1","Ready for flight"),h("p","You reviewed every glider part. Only settings explicitly changed in Android will change."),practice(),stack(button("Finish",finish),button("Review all parts",()=>choose("wizard"),"ghost")))}
+else {let [title,summary,links]=parts[part];app.append(card("PART "+(part+1)+" / "+parts.length,title,summary));let result=h("p","");result.setAttribute("role","status");app.append(stack(...links.map(([name,route])=>button("Open "+name,()=>{result.textContent="In Keywi: opens "+name+" ("+route+"). Press Back to return."})),result,button("Next part ›",()=>{part++;render()},"pink"),button("Keep current choices / skip part",()=>{part++;render()},"ghost")));if(part>0)app.append(button("‹ Previous part",()=>{part--;render()},"ghost"))}
+app.append(stack(button("Exit workshop",finish,"ghost"),button("Choose another route",()=>choose("choose"),"ghost")));
+}else{
+app.append(h("h1","See you in the skies"),h("p","Nothing was changed or saved. In Android the tutorial exits to Settings."),button("Replay or choose another route",()=>choose("choose")));
+}
+}
+document.querySelector("#skip").addEventListener("click",finish);render();
+</script></body></html>
