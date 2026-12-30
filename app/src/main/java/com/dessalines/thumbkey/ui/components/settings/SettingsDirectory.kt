@@ -63,6 +63,8 @@ internal val settingsDirectory = listOf(
     SettingsDirectoryEntry("power", SettingsSection.APP, R.string.settings_entry_power, R.string.settings_entry_power_summary, R.string.settings_entry_power_keywords, "advancedPowerOptions"),
     SettingsDirectoryEntry("backup", SettingsSection.APP, R.string.settings_entry_backup, R.string.settings_entry_backup_summary, R.string.settings_entry_backup_keywords, "backupAndRestore"),
     SettingsDirectoryEntry("diagnostics", SettingsSection.APP, R.string.settings_entry_diagnostics, R.string.settings_entry_diagnostics_summary, R.string.settings_entry_diagnostics_keywords, "advancedDebug"),
+    SettingsDirectoryEntry("tutorial", SettingsSection.APP, R.string.settings_entry_tutorial, R.string.settings_entry_tutorial_summary, R.string.settings_entry_tutorial_keywords, "tutorial"),
+    SettingsDirectoryEntry("glider", SettingsSection.APP, R.string.settings_entry_glider, R.string.settings_entry_glider_summary, R.string.settings_entry_glider_keywords, "tutorialWizard"),
     SettingsDirectoryEntry("guide", SettingsSection.APP, R.string.settings_entry_guide, R.string.settings_entry_guide_summary, R.string.settings_entry_guide_keywords),
     SettingsDirectoryEntry("about", SettingsSection.APP, R.string.settings_entry_about, R.string.settings_entry_about_summary, R.string.settings_entry_about_keywords, "about"),
     SettingsDirectoryEntry("setup", SettingsSection.APP, R.string.settings_entry_setup, R.string.settings_entry_setup_summary, R.string.settings_entry_setup_keywords, "setup"),
