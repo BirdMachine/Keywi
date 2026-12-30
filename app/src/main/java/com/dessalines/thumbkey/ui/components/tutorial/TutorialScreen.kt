@@ -21,6 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -240,6 +241,20 @@ private fun ReferenceGuide(onPlay: () -> Unit, onExit: () -> Unit) {
 }
 
 @Composable
+private fun practiceFieldColors() =
+    OutlinedTextFieldDefaults.colors(
+        focusedTextColor = Paper,
+        unfocusedTextColor = Paper,
+        focusedContainerColor = Panel,
+        unfocusedContainerColor = Panel,
+        focusedLabelColor = Cyan,
+        unfocusedLabelColor = Muted,
+        focusedBorderColor = Cyan,
+        unfocusedBorderColor = Muted,
+        cursorColor = Pink,
+    )
+
+@Composable
 private fun FreePractice() {
     var draft by remember { mutableStateOf("") }
     Body("Live typing area: use your currently selected keyboard. Practice text is not saved by the tutorial.")
@@ -248,6 +263,7 @@ private fun FreePractice() {
         onValueChange = { draft = it },
         modifier = Modifier.fillMaxWidth().testTag("tutorial-live-practice"),
         label = { Text("Type something here") },
+        colors = practiceFieldColors(),
     )
     FlightButton("Clear practice text", "tutorial-clear-practice", { draft = "" }, accent = Muted)
 }
@@ -309,6 +325,7 @@ private fun FlightSchool(onGuide: () -> Unit, onExit: () -> Unit) {
                     if (it.trim() == "🐟") event(FlightEvent.PICK_FISH)
                 },
                 label = { Text("Emoji search") },
+                colors = practiceFieldColors(),
                 modifier = Modifier.fillMaxWidth().testTag("flight-emoji-query"),
                 singleLine = true,
             )
