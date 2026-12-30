@@ -49,6 +49,7 @@ import com.dessalines.thumbkey.ui.components.settings.other.OtherSettingsScreen
 import com.dessalines.thumbkey.ui.components.settings.power.AdvancedPowerOptionsScreen
 import com.dessalines.thumbkey.ui.components.settings.usesGemSettingsTheme
 import com.dessalines.thumbkey.ui.components.setup.SetupScreen
+import com.dessalines.thumbkey.ui.components.tutorial.TutorialScreen
 import com.dessalines.thumbkey.ui.theme.ThumbkeyTheme
 import com.dessalines.thumbkey.utils.ANIMATION_SPEED
 import com.dessalines.thumbkey.utils.getImeNames
@@ -110,6 +111,23 @@ class MainActivity : AppCompatActivity() {
                     },
                 ) {
                     composable("setup") { SetupScreen(navController, thumbkeyEnabled, thumbkeySelected) }
+                    listOf("tutorial" to "choose", "tutorialWizard" to "wizard").forEach { (route, mode) ->
+                        composable(route) {
+                            TutorialScreen(
+                                initialMode = mode,
+                                onOpenSettings = { destination -> navController.navigate(destination) },
+                                onExit = {
+                                    if (navController.previousBackStackEntry != null) {
+                                        navController.popBackStack()
+                                    } else {
+                                        navController.navigate("settings") {
+                                            popUpTo(route) { inclusive = true }
+                                        }
+                                    }
+                                },
+                            )
+                        }
+                    }
                     gemSettingsDestination(
                         "settings",
                     ) { SettingsScreen(navController, appSettingsViewModel, thumbkeyEnabled, thumbkeySelected) }
