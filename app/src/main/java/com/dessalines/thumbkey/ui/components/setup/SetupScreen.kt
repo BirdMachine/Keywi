@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.dessalines.thumbkey.R
 import com.dessalines.thumbkey.ui.components.keyboard.StarterThemePreferences
+import com.dessalines.thumbkey.ui.components.tutorial.TutorialPreferences
 import com.dessalines.thumbkey.utils.SimpleTopAppBar
 import com.dessalines.thumbkey.utils.TAG
 import splitties.systemservices.inputMethodManager
@@ -91,7 +92,13 @@ fun SetupScreen(
                     }
                 }
                 Button(modifier = Modifier.fillMaxWidth(), enabled = !starterPending, onClick = {
-                    navController.navigate("settings")
+                    if (TutorialPreferences.seen(ctx)) {
+                        navController.navigate("settings")
+                    } else {
+                        navController.navigate("tutorial") {
+                            popUpTo("setup") { inclusive = true }
+                        }
+                    }
                 }) {
                     Text(stringResource(R.string.finish_setup))
                 }
