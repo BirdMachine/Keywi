@@ -149,6 +149,9 @@ fun SettingsScreen(
                                 SettingsDirectoryPreference(settingsDirectory.first { it.id == "setup" }, false, ::openEntry)
                             }
                         }
+                        item("tutorial-home") {
+                            SettingsDirectoryPreference(settingsDirectory.first { it.id == "tutorial" }, false, ::openEntry)
+                        }
                         items(SettingsSection.entries, key = { it.route }) { category ->
                             GemNavigationPreference(
                                 title = { Text(stringResource(category.title)) },
