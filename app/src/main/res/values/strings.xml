@@ -270,4 +270,10 @@
     <string name="settings_feedback_cycle">%1$s · tap to switch to %2$s</string>
     <string name="show_control_legends">Show control legends</string>
     <string name="show_control_legends_description">Show existing control actions and cursor hints independently of hidden letters and symbols. Does not change the key or gesture actions.</string>
+    <string name="settings_entry_tutorial">Learn Keywi / First Flight</string>
+    <string name="settings_entry_tutorial_summary">Read the field guide or play Flight School at any time</string>
+    <string name="settings_entry_tutorial_keywords">tutorial introduction onboarding help walkthrough how to practice game</string>
+    <string name="settings_entry_glider">Glider workshop</string>
+    <string name="settings_entry_glider_summary">Optional guided customization of your keyboard settings</string>
+    <string name="settings_entry_glider_keywords">setup wizard customization starter theme personalize glider</string>
 </resources>
