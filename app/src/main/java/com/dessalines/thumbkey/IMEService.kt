@@ -233,6 +233,11 @@ class IMEService :
         ignoreCursorMove = true
     }
 
+    override fun onFinishInput() {
+        inlineFormatter.reset()
+        super.onFinishInput()
+    }
+
     override fun onWindowHidden() {
         inlineFormatter.reset()
         PaletteSearchCapture.release(clear = true)

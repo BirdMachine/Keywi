@@ -121,6 +121,23 @@ class InlineFormatterSession {
             }
 
             override fun sendKeyEvent(event: KeyEvent): Boolean {
+                // Keywi's usual backspace is ACTION_DOWN / KEYCODE_DEL rather than a text edit.
+                // Delete one grapheme in the same way as its text-manipulation backspace.
+                if (event.keyCode == KeyEvent.KEYCODE_DEL && event.hasNoModifiers() && allowed() && valid(target)) {
+                    if (event.action == KeyEvent.ACTION_UP) return true
+                    if (event.action == KeyEvent.ACTION_DOWN) {
+                        val preceding = target.getTextBeforeCursor(50, 0)?.toString()
+                        if (preceding != null) {
+                            if (preceding.isEmpty()) return true
+                            val iterator = java.text.BreakIterator.getCharacterInstance()
+                            iterator.setText(preceding)
+                            val end = iterator.last()
+                            val start = iterator.previous()
+                            val count = if (start == java.text.BreakIterator.DONE) preceding.length else end - start
+                            if (deleteSurroundingText(count, 0)) return true
+                        }
+                    }
+                }
                 reset()
                 return target.sendKeyEvent(event)
             }
