@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Keywi Flight Controls Lab</title>
+<style>
+:root{--night:#1c2140;--ink:#25304a;--paper:#fff7e7;--cream:#fffdf7;--mint:#6ee6c4;--pink:#ff75a5;--gold:#ffd367;--sky:#85d9ff;--purple:#8b7be7;--line:#d5c4bb;--size:62px;--radius:13px}
+*{box-sizing:border-box}html{background:#f9e5d7;scrollbar-width:thin}body{margin:0;color:var(--ink);font-family:system-ui,-apple-system,sans-serif;background:repeating-linear-gradient(135deg,#fff2df 0,#fff2df 14px,#f7e7d9 14px,#f7e7d9 15px)}
+main{max-width:740px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) 12px max(18px,env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:9px;justify-content:space-between;border-bottom:2px solid #d6b9b5;padding:4px 0 8px}header div{min-width:0}header h1{font-weight:1000;letter-spacing:-.065em;line-height:.98;font-size:clamp(24px,6vw,35px);margin:1px 0}header small{font-weight:900;text-transform:uppercase;font-size:10px;letter-spacing:.2em;color:#736497}.patch{font-weight:850;border:2px solid var(--ink);background:var(--gold);padding:5px 8px;border-radius:7px;white-space:nowrap;font-size:10px;transform:rotate(3deg);box-shadow:2px 2px 0 var(--ink)}
+.kiwi-mark{width:54px;height:46px;filter:drop-shadow(1px 2px #a89091);flex-shrink:0}
+nav{display:flex;gap:5px;overflow-x:auto;padding:9px 0 6px;scrollbar-width:none}button{font:inherit;color:var(--ink);cursor:pointer}
+.tab{background:var(--cream);border:1.5px solid #9b8997;border-radius:8px;white-space:nowrap;padding:6px 10px;font-weight:850;font-size:12px;min-height:38px}.tab[aria-selected=true]{background:var(--ink);color:var(--cream);border-color:var(--ink);box-shadow:0 3px 0 var(--pink)}
+.stage{border:2px solid var(--ink);border-radius:14px;background:var(--cream);box-shadow:3px 4px 0 #9a79b5;overflow:hidden}
+.stage-head{padding:7px 11px;display:flex;align-items:center;justify-content:space-between;background:#343750;color:white;gap:8px}
+.stage-head h2{margin:0;font-size:17px;letter-spacing:-.035em;line-height:1.1}.stage-head small{color:#fdedbb;font-weight:800;font-size:10px;letter-spacing:.04em}
+.stats{display:flex;gap:5px;flex-shrink:0}.stat{min-width:48px;text-align:center;background:#494966;border-radius:6px;padding:4px 6px;font-size:11px;line-height:1.1}.stat strong{display:block;color:var(--gold);font-size:17px}.scene{position:relative;width:100%;height:clamp(170px,31vh,275px);background:#ddd}
+.scene svg{display:block;width:100%;height:100%;overflow:hidden}
+.rounds{display:flex;gap:4px;justify-content:center;padding:7px 0 6px;background:#f0e9e0}.rounds span{height:8px;width:clamp(12px,4vw,25px);background:#cabec0;border-radius:2px}.rounds .clear{background:#52ad90}.rounds .current{background:var(--pink)}
+.feedback{margin:0;font-size:13px;font-weight:800;padding:8px 10px;min-height:40px;display:flex;align-items:center;background:#f8f3eb;border-top:1px solid #dad2c4}.feedback.good{background:#d0f6de;color:#135641}.feedback.warm{background:#ffe6ba;color:#7a4e22}
+.instructions{margin:10px 0 7px;display:flex;align-items:center;gap:8px;justify-content:space-between}.instructions p{margin:0;font-size:12px;line-height:1.25;font-weight:700}.instructions .chip{white-space:nowrap;font-size:10px;letter-spacing:.08em;font-weight:900;color:#5b508b}
+.frame-wrap{display:flex;justify-content:center;position:relative;margin:4px 0 7px}
+.frame{display:grid;grid-template-columns:repeat(3,var(--size));grid-template-rows:repeat(3,var(--size));gap:5px;padding:8px;background:var(--night);border:2px solid #0f162d;border-radius:16px;box-shadow:0 5px 0 #0c1227,0 7px 0 #b8a8b4;touch-action:none;user-select:none;-webkit-user-select:none}
+.key{border-radius:var(--radius);border:1.5px solid #34425f;background:linear-gradient(155deg,#fef5a5,#ffbb76);font-size:25px;font-weight:1000;box-shadow:inset 0 3px #fff5a966,0 3px #0009;position:relative;padding:0;display:grid;place-content:center;touch-action:none;transition:transform .08s,background .08s;line-height:1}
+.key:nth-child(2),.key:nth-child(8){background:linear-gradient(155deg,#b1f3e4,#64d7bd)}.key:nth-child(4),.key:nth-child(6){background:linear-gradient(155deg,#cbadff,#8b87e8)}.key:nth-child(3),.key:nth-child(7){background:linear-gradient(155deg,#ffe1f2,#ff9cb9)}.key:nth-child(5){background:linear-gradient(145deg,#e8f6f2,#85ddf2);color:#1c3553;font-size:29px}
+.key .label{font-size:8px;font-weight:950;letter-spacing:.08em;margin-top:3px;opacity:.8}.key.active,.key:active{transform:translateY(3px);box-shadow:inset 0 0 0 3px white,0 0 #000}.key.cue{box-shadow:inset 0 0 0 3px var(--pink),0 3px #0009}.key.beat{background:#fff38b;border-color:#fff9c4;box-shadow:0 0 12px var(--gold),inset 0 0 0 3px #fff4bd}
+.key:focus-visible,button:focus-visible{outline:3px solid #305dc5;outline-offset:2px}.key.alt{border-radius:3px}.frame.roomy{gap:7px;padding:11px}
+.actions{display:flex;align-items:center;justify-content:center;gap:8px;margin:10px 0 6px}.action{background:#fffdf7;border:1.5px solid #6e6884;border-radius:7px;padding:8px 13px;font-size:12px;font-weight:850;min-height:36px}.action.primary{background:var(--mint);border-color:var(--ink)}
+details{border:1px solid #b99eb2;border-radius:9px;margin:10px 0;background:#fff7e9}summary{cursor:pointer;font-size:13px;padding:8px 12px;font-weight:900;color:#5e4d76}.config{display:grid;gap:7px;padding:0 12px 10px}.config label{font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:700}.config input[type=range]{max-width:50%;accent-color:#8b7be7}.config select{background:var(--cream);color:var(--ink);border:1px solid #a795a6;padding:4px;border-radius:5px}
+.note{font-size:10px;color:#76647d;text-align:center;line-height:1.35;margin:10px 12px}
+@media(min-width:630px) and (min-height:550px){:root{--size:70px}.scene{height:260px}}
+@media(max-height:680px){header h1{font-size:22px}.kiwi-mark{height:35px;width:44px}.scene{height:170px}.frame{--size:50px;padding:6px;gap:4px}.key{font-size:21px}.instructions{margin:7px 0 4px}.feedback{min-height:32px;padding:5px 9px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body><main>
+<header>
+  <svg class="kiwi-mark" viewBox="0 0 70 60" role="img" aria-label="Tiny kiwi aviator"><path d="M13 32 L3 22 L5 36 L18 41" fill="#69d7bd" stroke="#293047" stroke-width="2"/><ellipse cx="31" cy="37" rx="21" ry="18" fill="#bd905a" stroke="#293047" stroke-width="2"/><circle cx="47" cy="25" r="14" fill="#d9aa72" stroke="#293047" stroke-width="2"/><path d="M59 29L69 34L58 38" fill="#f3c451" stroke="#293047" stroke-width="2"/><circle cx="51" cy="24" r="3" fill="#25304a"/><path d="M34 24Q45 8 59 18" fill="none" stroke="#8b7be7" stroke-width="6"/><path d="M22 43L32 50L12 52Z" fill="#ff75a5"/><path d="M25 54L21 59M39 53L43 59" stroke="#293047" stroke-width="3" stroke-linecap="round"/></svg>
+  <div><small>Keywi Flight Academy</small><h1>CONTROL LAB</h1></div><span class="patch">FLIGHT TEST • 01</span>
+</header>
+<nav id="tabs" role="tablist" aria-label="Control experiments"></nav>
+<section class="stage" aria-label="Game scene">
+  <div class="stage-head"><div><small id="mission">MISSION 01</small><h2 id="title">Academy snap</h2></div><div class="stats"><div class="stat">SCORE<strong id="score">0</strong></div><div class="stat">CHAIN<strong id="chain">0</strong></div></div></div>
+  <div id="scene" class="scene"></div><div class="rounds" id="rounds"></div><p class="feedback" id="feedback" role="status" aria-live="polite">Ready when you are.</p>
+</section>
+<div class="instructions"><p id="instruction"></p><span class="chip" id="inputmode">TAP</span></div>
+<div class="frame-wrap"><div class="frame" id="frame" role="group" aria-label="3 by 3 control frame"></div></div>
+<div class="actions"><button class="action primary" id="start" hidden>Start visual beats</button><button class="action" id="reset">↺ Reset mission</button><button class="action" id="next">Next experiment ›</button></div>
+<details><summary>Adjust your control frame</summary><div class="config">
+  <label>Frame scale <select id="scale"><option value="54">Compact</option><option value="62" selected>Standard</option><option value="72">Large</option></select></label>
+  <label>Key cut <select id="cut"><option value="round">Rounded gems</option><option value="square">Faceted square</option></select></label>
+  <label>Swipe threshold <input type="range" id="threshold" min="10" max="42" step="2" value="18"><span id="thresholdVal">18 px</span></label>
+  <label>Flick gain <input type="range" id="flickGain" min=".8" max="3" step=".1" value="1.8"></label>
+  <label>Fine gain <input type="range" id="fineGain" min=".15" max=".8" step=".05" value=".35"></label>
+</div></details>
+<p class="note">Standalone sandbox • no typing, data collection, ads, network, or audio. Tap/click outer keys or use the real touch swipes; keyboard arrows + Enter also work for tap modes.</p>
+</main>
+<script>(function(root,factory){
+  const api=factory();
+  if(typeof module==="object"&&module.exports)module.exports=api;
+  else root.FlightLab=api;
+})(typeof globalThis!=="undefined"?globalThis:this,function(){
+"use strict";
+const ARROWS=["↖","↑","↗","←","◇","→","↙","↓","↘"];
+const SCREEN=[[-1,-1],[0,-1],[1,-1],[-1,0],[0,0],[1,0],[-1,1],[0,1],[1,1]];
+// Map screen directions to the two axes of an isometric 6x6 tile board.
+const ISO=[[ -1,0],[-1,-1],[0,-1],[-1,1],[0,0],[1,-1],[0,1],[1,1],[1,0]];
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+const len=(x,y)=>Math.hypot(x,y);
+function direction(dx,dy) {
+  if(!dx&&!dy)return 4;
+  const a=Math.atan2(dy,dx), oct=Math.round(a/(Math.PI/4));
+  return [5,8,7,6,3,0,1,2][((oct%8)+8)%8];
+}
+function classify(dx,dy,threshold,startIndex){
+  return len(dx,dy)<threshold?{kind:"tap",index:startIndex}:{kind:"swipe",index:direction(dx,dy),dx,dy};
+}
+const academyGoals=[[3,2],[4,4],[2,4],[1,2],[4,1]];
+const flickBeacons=[[250,63],[277,160],[184,203],[74,173],[83,52],[175,42],[265,190],[144,120]];
+const sectorGoals=[[48,48],[184,49],[295,90],[278,204],[160,195],[40,160],[295,45],[52,201]];
+const rhythmCues=[1,5,8,3,0,7,2,6,4,1,8,5];
+function create(mode,now=0){
+  let state={mode,score:0,chain:0,round:0,attempts:0,feedback:"Ready when you are.",tone:"neutral",done:false,stamp:now};
+  if(mode==="course")Object.assign(state,{x:2,y:2,goals:academyGoals.map(p=>p.slice())});
+  if(mode==="flick")Object.assign(state,{aim:[160,120],targets:flickBeacons.map(p=>p.slice())});
+  if(mode==="sector")Object.assign(state,{aim:[160,120],targets:sectorGoals.map(p=>p.slice())});
+  if(mode==="rhythm")Object.assign(state,{cues:rhythmCues.slice(),beatStart:now,endBeat:now+1600,started:false});
+  return state;
+}
+function withFeedback(s,text,tone,now){return {...s,feedback:text,tone,stamp:now};}
+function confirmTarget(s,now,radius,points,label){
+  const t=s.targets[s.round];
+  const error=len(s.aim[0]-t[0],s.aim[1]-t[1]);
+  if(error>radius)return withFeedback({...s,attempts:s.attempts+1,chain:0},"Outside the ring · "+Math.round(error)+" px off. Fine-tune and retry.","warm",now);
+  const next=s.round+1;
+  return withFeedback({...s,attempts:s.attempts+1,round:next,score:s.score+points+10*s.chain,chain:s.chain+1,done:next>=s.targets.length},
+    "✓ "+label+" · "+Math.round(error)+" px off"+(next>=s.targets.length?" · Course cleared!":""),"good",now);
+}
+function apply(s,e,now=0,cfg={}){
+  if(s.done)return s;
+  const i=e.index;
+  if(!Number.isInteger(i)||i<0||i>8)return s;
+  if(s.mode==="course"){
+    if(e.kind!=="tap")return withFeedback(s,"This course uses snap taps, not swipes.","warm",now);
+    if(i===4){
+      const [gx,gy]=s.goals[s.round],good=s.x===gx&&s.y===gy;
+      if(!good)return withFeedback({...s,attempts:s.attempts+1,chain:0},"Not over the lantern yet. Snap to its tile.","warm",now);
+      const next=s.round+1;
+      return withFeedback({...s,round:next,score:s.score+100+10*s.chain,chain:s.chain+1,attempts:s.attempts+1,done:next>=s.goals.length},
+        "✓ Lantern collected"+(next>=s.goals.length?" · Academy route complete!":""),"good",now);
+    }
+    const [dx,dy]=ISO[i], x=clamp(s.x+dx,0,5),y=clamp(s.y+dy,0,5);
+    return withFeedback({...s,x,y,attempts:s.attempts+1},x===s.x&&y===s.y?"Edge of training garden. Try another direction.":"Snap "+ARROWS[i]+" · tile "+(x+1)+", "+(y+1),"neutral",now);
+  }
+  if(s.mode==="flick"){
+    if(e.kind==="tap"&&i===4)return confirmTarget(s,now,16,100,"Beacon photographed");
+    if(e.kind!=="swipe")return withFeedback(s,"Swipe the frame to flick the camera reticle. Center confirms.","warm",now);
+    const [vx,vy]=SCREEN[i], scale=Math.max(30,Math.min(160,len(e.dx,e.dy)*(cfg.flickGain||1.8)));
+    const norm=len(vx,vy)||1;
+    const x=clamp(s.aim[0]+vx/norm*scale,10,310),y=clamp(s.aim[1]+vy/norm*scale,10,230);
+    const [tx,ty]=s.targets[s.round], dist=len(tx-s.aim[0],ty-s.aim[1]), projected=len(tx-x,ty-y);
+    // Deliberate generous snap only when angle agrees and stroke reaches the beacon.
+    const aligned=(dist>0)&&(direction(tx-s.aim[0],ty-s.aim[1])===i);
+    const snap=aligned&&projected<=Math.max(32,scale*.45);
+    return withFeedback({...s,aim:snap?[tx,ty]:[x,y],attempts:s.attempts+1},snap?"✓ Snapped to beacon · tap ◇ to log it.":"Flick "+ARROWS[i]+" · "+Math.round(len(tx-x,ty-y))+" px away",snap?"good":"neutral",now);
+  }
+  if(s.mode==="sector"){
+    if(e.kind==="tap"){
+      if(i===4)return confirmTarget(s,now,10,120,"Calibration accepted");
+      const [vx,vy]=SCREEN[i];
+      return withFeedback({...s,aim:[160+vx*96,120+vy*72],attempts:s.attempts+1},"Sector "+ARROWS[i]+" selected · swipe to fine-tune.","neutral",now);
+    }
+    const gain=cfg.fineGain||.35, x=clamp(s.aim[0]+e.dx*gain,10,310), y=clamp(s.aim[1]+e.dy*gain,10,230);
+    const [tx,ty]=s.targets[s.round],error=len(tx-x,ty-y);
+    return withFeedback({...s,aim:[x,y],attempts:s.attempts+1},"Fine adjustment · "+Math.round(error)+" px off"+(error<=10?" · confirm ◇":""),error<=10?"good":"neutral",now);
+  }
+  if(s.mode==="rhythm"){
+    if(!s.started)return withFeedback(s,"Press Start beats first.","neutral",now);
+    if(e.kind!=="tap")return withFeedback(s,"Beat challenge uses taps.","warm",now);
+    const target=s.cues[s.round],error=Math.abs(now-s.endBeat);
+    const early=now<s.endBeat-330;
+    if(early)return withFeedback({...s,attempts:s.attempts+1},"A little early · wait for the gold pulse.","warm",now);
+    const accurate=(i===target&&error<=330);
+    const perfect=accurate&&error<=140;
+    let next=s.round+1;
+    return withFeedback({...s,attempts:s.attempts+1,round:next,score:s.score+(perfect?100:accurate?60:0),chain:accurate?s.chain+1:0,beatStart:now,endBeat:now+1600,done:next>=s.cues.length},
+      perfect?"PERFECT ✦":accurate?"GOOD · "+Math.round(error)+" ms":"Try the next cue",accurate?"good":"warm",now);
+  }
+  return s;
+}
+function startBeat(s,now){return {...s,started:true,beatStart:now,endBeat:now+1600,feedback:"Follow the visual ring.",stamp:now}}
+function tick(s,now){
+  if(s.mode!=="rhythm"||!s.started||s.done||now<s.endBeat+330)return s;
+  let next=s.round+1;return withFeedback({...s,round:next,chain:0,beatStart:now,endBeat:now+1600,done:next>=s.cues.length},"Missed cue · next one is ready.","warm",now);
+}
+return {ARROWS,SCREEN,ISO,direction,classify,create,apply,startBeat,tick};
+});</script>
+<script>
+(function(){
+"use strict";
+const L=window.FlightLab, E=id=>document.getElementById(id);
+const missions=[
+ {id:"course",tab:"01 · Snap",name:"Academy garden",mode:"TAP / CONFIRM",instruction:"Tap an outer direction to hop toward the glowing lantern. Tap ◇ when you're on its tile.",type:"ISO / GRID TRACE"},
+ {id:"flick",tab:"02 · Flick",name:"Beacon camera",mode:"SWIPE / CONFIRM",instruction:"Swipe across the frame toward the beacon. Length controls travel; the reticle snaps nearby. Tap ◇ to photograph.",type:"NONCOMBAT / RETICLE"},
+ {id:"sector",tab:"03 · Calibrate",name:"Sector instrument",mode:"TAP + SWIPE",instruction:"Tap an outer sector for coarse position. Small swipes fine-tune the reticle; tap ◇ to log when aligned.",type:"COARSE / FINE"},
+ {id:"rhythm",tab:"04 · Pulse",name:"Silent pulse drill",mode:"TAP ON BEAT",instruction:"Start visual beats. Tap the highlighted arrow as the ring turns gold. No music, just timing.",type:"ACCURACY / RHYTHM"}
+];
+let selected=0, cfg={threshold:18,flickGain:1.8,fineGain:.35}, state=L.create("course",performance.now()), activeTimer=0;
+let buttons=[], tabs=[];
+missions.forEach((m,n)=>{
+ let b=document.createElement("button");b.type="button";b.className="tab";b.textContent=m.tab;b.setAttribute("role","tab");b.addEventListener("click",()=>select(n));E("tabs").append(b);tabs.push(b)
+});
+const keyNames=["up left","up","up right","left","confirm","right","down left","down","down right"];
+for(let i=0;i<9;i++){
+ let b=document.createElement("button");b.type="button";b.className="key";b.dataset.key=i;b.setAttribute("aria-label",keyNames[i]);b.innerHTML="<span>"+L.ARROWS[i]+"</span><span class='label'>"+(i===4?"CONFIRM":"")+"</span>";b.addEventListener("click",e=>{if(e.detail===0)dispatch({kind:"tap",index:i})});E("frame").append(b);buttons.push(b)
+}
+function select(i){selected=i;state=L.create(missions[i].id,performance.now());E("start").hidden=state.mode!=="rhythm";render()}
+function dispatch(event){
+ let old=state;state=L.apply(state,event,performance.now(),cfg);
+ clearTimeout(activeTimer);buttons.forEach(b=>b.classList.remove("active"));buttons[event.index]?.classList.add("active");activeTimer=setTimeout(()=>buttons.forEach(b=>b.classList.remove("active")),150);
+ render();
+}
+let pointer=null;
+E("frame").addEventListener("pointerdown",e=>{
+ const key=e.target.closest("button[data-key]");if(!key||pointer||e.button!==0)return;
+ pointer={id:e.pointerId,x:e.clientX,y:e.clientY,index:Number(key.dataset.key)};
+ E("frame").setPointerCapture(e.pointerId);buttons[pointer.index].classList.add("active");
+});
+E("frame").addEventListener("pointerup",e=>{
+ if(!pointer||pointer.id!==e.pointerId)return;
+ const {x,y,index}=pointer;pointer=null;dispatch(L.classify(e.clientX-x,e.clientY-y,cfg.threshold,index));
+});
+E("frame").addEventListener("pointercancel",()=>{pointer=null;buttons.forEach(b=>b.classList.remove("active"))});
+document.addEventListener("keydown",e=>{
+ if(e.target.matches("input,select,button,textarea"))return;
+ const keys={ArrowUp:1,ArrowDown:7,ArrowLeft:3,ArrowRight:5,Home:0,PageUp:2,End:6,PageDown:8,Enter:4," ":4};
+ if(keys[e.key]!==undefined){e.preventDefault();dispatch({kind:"tap",index:keys[e.key]})}
+});
+E("start").addEventListener("click",()=>{state=L.startBeat(L.create("rhythm",performance.now()),performance.now());render()});
+E("reset").addEventListener("click",()=>select(selected));E("next").addEventListener("click",()=>select((selected+1)%missions.length));
+E("scale").addEventListener("change",e=>document.documentElement.style.setProperty("--size",e.target.value+"px"));
+E("cut").addEventListener("change",e=>buttons.forEach(b=>b.classList.toggle("alt",e.target.value==="square")));
+E("threshold").addEventListener("input",e=>{cfg.threshold=+e.target.value;E("thresholdVal").textContent=cfg.threshold+" px"});
+E("flickGain").addEventListener("input",e=>cfg.flickGain=+e.target.value);
+E("fineGain").addEventListener("input",e=>cfg.fineGain=+e.target.value);
+const svgOpen='<svg viewBox="0 0 320 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="';
+function kiwi(x,y){
+ return '<g transform="translate('+x+' '+y+')"><ellipse cy="2" rx="13" ry="4" fill="#22364b" opacity=".22"/><path d="M-13-13l-12-7 3 12 9 1" fill="#ff75a5" stroke="#293047" stroke-width="1.4"/><ellipse cx="-4" cy="-12" rx="11" ry="10" fill="#ae8053" stroke="#293047" stroke-width="1.5"/><circle cx="5" cy="-19" r="8" fill="#d8a56c" stroke="#293047" stroke-width="1.5"/><path d="M12-19l10 4-9 3" fill="#ffdd72" stroke="#293047" stroke-width="1"/><circle cx="7" cy="-20" r="1.8" fill="#25304a"/><path d="M-1-25q7-5 13 0" fill="none" stroke="#8b7be7" stroke-width="3"/><path d="M-7-3l-2 4M3-3l2 4" stroke="#293047" stroke-width="2" stroke-linecap="round"/></g>'
+}
+function iso(x,y){return [160+(x-y)*22,34+(x+y)*13]}
+function academy(){
+ let svg=svgOpen+'Isometric garden and lantern route"><defs><linearGradient id="gardenSky" x2="0" y2="1"><stop stop-color="#aff1e9"/><stop offset="1" stop-color="#fdf3c3"/></linearGradient></defs><rect width="320" height="240" fill="url(#gardenSky)"/><path d="M8 49Q33 24 63 48M255 27Q280 5 310 25" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/><path d="M30 175L160 232L290 175L160 116Z" fill="#d6ca90" opacity=".5"/>';
+ const goal=state.goals[state.round], coords=goal?iso(goal[0],goal[1]):null;
+ for(let d=0;d<=10;d++){for(let x=0;x<=5;x++){let y=d-x;if(y<0||y>5)continue;let [cx,cy]=iso(x,y),isGoal=goal&&goal[0]===x&&goal[1]===y,visited=state.goals.slice(0,state.round).some(g=>g[0]===x&&g[1]===y);
+ let color=isGoal?"#ffdc71":visited?"#98dac3":(x+y)%2?"#70cbae":"#9be2c6";
+ svg+='<path d="M'+(cx-22)+' '+cy+'L'+cx+' '+(cy-13)+'L'+(cx+22)+' '+cy+'L'+cx+' '+(cy+13)+'Z" fill="'+color+'" stroke="#2d7470" stroke-width="1"/>';
+ if(visited)svg+='<circle cx="'+cx+'" cy="'+cy+'" r="3" fill="#fff8d7"/>';
+ }}
+ if(coords){let [x,y]=coords;svg+='<ellipse cx="'+x+'" cy="'+y+'" rx="15" ry="8" fill="#ffef8f" stroke="#f5a85b" stroke-width="2"/><path d="M'+x+' '+(y-31)+'l7 10-7 10-7-10z" fill="#ffb747" stroke="#6d4d37" stroke-width="1.5"/><circle cx="'+x+'" cy="'+(y-21)+'" r="3" fill="#fff5bf"/>';}
+ let [px,py]=iso(state.x,state.y);svg+=kiwi(px,py);
+ svg+='<text x="8" y="229" fill="#356057" font-size="10" font-weight="bold">ACADEMY · TRAINING GARDEN</text></svg>';return svg
+}
+function scopes(){
+ let fine=state.mode==="sector",target=state.targets[state.round],aim=state.aim;
+ let svg=svgOpen+(fine?"Sector calibration instrument":"Camera beacon instrument")+'"><defs><linearGradient id="scopeBg" x2="0" y2="1"><stop stop-color="#354867"/><stop offset="1" stop-color="#192942"/></linearGradient></defs><rect width="320" height="240" fill="url(#scopeBg)"/>';
+ for(let x=16;x<320;x+=24)svg+='<path d="M'+x+' 8V232" stroke="#7184a4" stroke-width=".7" opacity=".22"/>';
+ for(let y=16;y<240;y+=24)svg+='<path d="M8 '+y+'H312" stroke="#7184a4" stroke-width=".7" opacity=".22"/>';
+ if(fine){for(let x=0;x<3;x++)for(let y=0;y<3;y++){svg+='<rect x="'+(13+x*98)+'" y="'+(10+y*73)+'" width="96" height="71" rx="7" fill="none" stroke="#70cabb" opacity=".48"/><text x="'+(21+x*98)+'" y="'+(25+y*73)+'" fill="#90bdbb" font-size="10">'+L.ARROWS[y*3+x]+'</text>';}}
+ if(target){let [x,y]=target;svg+='<circle cx="'+x+'" cy="'+y+'" r="'+(fine?10:16)+'" fill="#ffdc6533" stroke="#ffdc65" stroke-width="2"/><circle cx="'+x+'" cy="'+y+'" r="5" fill="#ffdc65"/><path d="M'+x+' '+(y-24)+'v-6" stroke="#ffdc65" stroke-width="2"/>'; }
+ let [ax,ay]=aim;svg+='<path d="M'+(ax-13)+' '+(ay-6)+'v-7h7m12 0h7v7m0 12v7h-7m-12 0h-7v-7" stroke="#72ffda" fill="none" stroke-width="2.5"/><circle cx="'+ax+'" cy="'+ay+'" r="2.5" fill="#72ffda"/>';
+ if(target){let e=Math.hypot(ax-target[0],ay-target[1]);svg+='<text x="12" y="227" fill="#b7e2df" font-family="monospace" font-size="11">OFFSET '+Math.round(e)+' PX '+(e<=(fine?10:16)?" · ALIGNED":"")+'</text>';}
+ svg+='<text x="309" y="227" text-anchor="end" fill="#b7e2df" font-family="monospace" font-size="11">'+(fine?"CAL":"CAM")+'</text></svg>';return svg
+}
+function pulse(now){
+ let windowOpen=state.started&&!state.done&&Math.abs(now-state.endBeat)<=330;
+ let arrow=state.done?"✦":L.ARROWS[state.cues[state.round]];
+ let progress=state.started&&!state.done?Math.max(0,Math.min(1,(now-state.beatStart)/(state.endBeat-state.beatStart))):0;
+ return svgOpen+'Silent timing cue"><rect width="320" height="240" fill="#272c50"/><circle cx="160" cy="113" r="77" fill="#454063" stroke="#7769a1" stroke-width="4"/><circle cx="160" cy="113" r="77" stroke="'+(windowOpen?"#ffe680":"#89f2dc")+'" stroke-linecap="round" stroke-width="8" fill="none" stroke-dasharray="'+(2*Math.PI*77*progress)+' '+(2*Math.PI*77)+'" transform="rotate(-90 160 113)"/><text x="160" y="126" text-anchor="middle" font-size="65" font-weight="bold" fill="'+(windowOpen?"#fff299":"#d7c7ff")+'">'+arrow+'</text><text x="160" y="205" text-anchor="middle" fill="#fae6b2" font-size="12" font-weight="bold">'+(state.done?"PULSE DRILL CLEARED":windowOpen?"NOW!":state.started?"GET READY":"PRESS START")+'</text></svg>'
+}
+function completeOverlay(){return '<div style="position:absolute;inset:0;display:grid;place-content:center;background:#25304a88;pointer-events:none"><div style="background:#fff7df;border:2px solid #293047;padding:14px 22px;border-radius:12px;text-align:center;box-shadow:3px 4px #8b7be7"><div style="font-size:25px;font-weight:1000">✦ FLIGHT CLEARED</div><div style="font-weight:800">Final score '+state.score+'</div></div></div>'}
+function render(){
+ const m=missions[selected];tabs.forEach((b,i)=>b.setAttribute("aria-selected",i===selected?"true":"false"));
+ E("mission").textContent="TEST "+(selected+1)+" / "+m.type;E("title").textContent=m.name;E("score").textContent=state.score;E("chain").textContent=state.chain;E("feedback").textContent=state.feedback;E("feedback").className="feedback "+state.tone;E("instruction").textContent=m.instruction;E("inputmode").textContent=m.mode;
+ let count=state.goals?.length||state.targets?.length||state.cues?.length||0;E("rounds").replaceChildren();for(let i=0;i<count;i++){let p=document.createElement("span");p.className=i<state.round?"clear":i===state.round?"current":"";E("rounds").append(p)}
+ E("scene").innerHTML=(state.mode==="course"?academy():state.mode==="rhythm"?pulse(performance.now()):scopes())+(state.done?completeOverlay():"");
+ E("start").hidden=state.mode!=="rhythm";E("start").textContent=state.started?"Restart beats":"Start visual beats";
+ buttons.forEach((b,i)=>{b.classList.toggle("cue",state.mode==="rhythm"&&state.started&&!state.done&&state.cues[state.round]===i);b.classList.remove("beat")});
+}
+function animate(now){if(state.mode==="rhythm"&&state.started&&!state.done){
+ let updated=L.tick(state,now);if(updated!==state){state=updated;render()}
+ else {E("scene").innerHTML=pulse(now);buttons.forEach((b,i)=>b.classList.toggle("beat",!state.done&&state.cues[state.round]===i&&Math.abs(now-state.endBeat)<=330))}
+ }requestAnimationFrame(animate)}
+window.exitToMenu=function(){select(0)};
+window.flightLabDebug={getState:()=>structuredClone(state),select,dispatch};
+render();requestAnimationFrame(animate)
+})();
+</script>
+</body></html>
