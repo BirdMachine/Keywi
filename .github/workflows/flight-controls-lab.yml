@@ -1,0 +1,51 @@
+name: Standalone flight controls lab
+on:
+  push:
+    branches:
+      - experiment/flight-controls-lab
+permissions:
+  contents: read
+jobs:
+  build-lab:
+    if: github.ref == 'refs/heads/experiment/flight-controls-lab'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: experiments/flight-controls-lab
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Validate control engine
+        run: |
+          node tests.js
+          bash -n build.sh
+      - name: Build standalone signed demo APK
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME}}"
+          if [[ ! -f "$SDK/platforms/android-35/android.jar" || ! -x "$SDK/build-tools/35.0.0/aapt2" ]]; then
+            sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+          fi
+          bash build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Keywi-Flight-Controls-Lab-debug
+          path: experiments/flight-controls-lab/build/Keywi-Flight-Controls-Lab.apk
+          if-no-files-found: error
+          retention-days: 7
+      - name: Smoke test standalone browser entry point
+        run: |
+          npm install --prefix "$RUNNER_TEMP/keywi-lab-browser" --no-save playwright-core@1.56.1
+          PLAYWRIGHT_CORE="$RUNNER_TEMP/keywi-lab-browser/node_modules/playwright-core" CHROME_PATH="$(command -v google-chrome)" node browser-smoke.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Keywi-Control-Lab-browser-proof
+          path: experiments/flight-controls-lab/build/control-lab-browser.png
+          if-no-files-found: ignore
+          retention-days: 7
