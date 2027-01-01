@@ -5,6 +5,11 @@ import android.content.SharedPreferences
 import android.os.SystemClock
 import android.provider.UserDictionary
 import android.text.InputType
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
+import androidx.compose.ui.semantics.contentDescription
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
@@ -77,6 +82,27 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.isActive
 import java.util.Locale
+
+private data class VisibleSuggestion(
+    val candidate: SuggestionCandidate,
+    val token: String,
+    val prefix: String,
+    val beforeCursor: String,
+    val connection: InputConnection,
+    val editor: EditorInfo?,
+)
+
+private fun spellingAllowed(ime: IMEService): Boolean {
+    val context = ime.inputContext
+    val capabilities = ContextEnginePolicy.evaluate(context, ContextEnginePreferences.load(ime))
+    val type = context.inputType
+    val variation = type and InputType.TYPE_MASK_VARIATION
+    return capabilities.canOfferSuggestions && !capabilities.isSensitive && !context.hasSelection &&
+        type and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS == 0 &&
+        context.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING == 0 &&
+        variation in setOf(InputType.TYPE_TEXT_VARIATION_NORMAL, InputType.TYPE_TEXT_VARIATION_SHORT_MESSAGE,
+            InputType.TYPE_TEXT_VARIATION_LONG_MESSAGE, InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT)
+}
 
 private const val BAR_HEIGHT_DP = 42
 private const val MOTION_PREFS = "suggestion_motion_preferences"
@@ -214,24 +240,30 @@ private fun lozengeTransform(style: SuggestionMotionStyle): ContentTransform =
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SuggestionLozengeSlot(
-    suggestion: String?,
+    suggestion: VisibleSuggestion?,
     slotIndex: Int,
     displayedCount: Int,
     motionStyle: SuggestionMotionStyle,
     theme: SuggestionLozengeThemeState,
-    isCurrentWord: Boolean = false,
     newWordHighlightColor: Color,
     displayText: String? = null,
-    onSuggestionClick: (String) -> Unit,
-    onSuggestionLongClick: ((String) -> Unit)? = null,
+    onSuggestionClick: (VisibleSuggestion) -> Unit,
+    onSuggestionLongClick: ((VisibleSuggestion) -> Unit)? = null,
 ) {
     if (!KeywiPowerPreferences.advancedThemingEnabled) {
         if (suggestion != null) Box(
-            Modifier.padding(end = 6.dp).combinedClickable(
+            Modifier.padding(end = 6.dp)
+                .semantics { if (suggestion.candidate.kind == CandidateKind.CORRECTION) contentDescription = "Spelling correction: ${suggestion.candidate.text}" }
+                .combinedClickable(
                 onClick = { onSuggestionClick(suggestion) },
                 onLongClick = onSuggestionLongClick?.let { action -> { action(suggestion) } },
             ),
-        ) { Text(displayText ?: suggestion, Modifier.padding(10.dp), color = MaterialTheme.colorScheme.onSurface) }
+        ) {
+            Text(
+                if (suggestion.candidate.kind == CandidateKind.CORRECTION) "↺ ${suggestion.candidate.text}" else displayText ?: suggestion.candidate.text,
+                Modifier.padding(10.dp), color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
         return
     }
     AnimatedContent(
@@ -243,6 +275,8 @@ private fun SuggestionLozengeSlot(
         if (currentSuggestion == null) {
             Box(modifier = Modifier)
         } else {
+            val isCurrentWord = currentSuggestion.candidate.kind == CandidateKind.TYPED
+            val isCorrection = currentSuggestion.candidate.kind == CandidateKind.CORRECTION
             val isBest = !isCurrentWord && ((displayedCount > 1 && slotIndex == 1) || displayedCount == 1)
             Box(modifier = Modifier.padding(end = 6.dp)) {
                 val shape = RoundedCornerShape(18.dp)
@@ -251,7 +285,7 @@ private fun SuggestionLozengeSlot(
                         .widthIn(min = 58.dp, max = 180.dp)
                         .clip(shape)
                         .then(
-                            if (isCurrentWord) {
+                            if (isCurrentWord || isCorrection) {
                                 Modifier
                             } else {
                                 when (theme.surfaceStyle) {
@@ -267,7 +301,7 @@ private fun SuggestionLozengeSlot(
                                 }
                             },
                         ).then(
-                            if (isCurrentWord) {
+                            if (isCurrentWord || isCorrection) {
                                 Modifier
                             } else {
                                 when (theme.borderStyle) {
@@ -292,6 +326,8 @@ private fun SuggestionLozengeSlot(
                     color =
                         if (isCurrentWord) {
                             theme.currentWordBackgroundColor
+                        } else if (isCorrection) {
+                            theme.correctionFillColor
                         } else {
                             when (theme.surfaceStyle) {
                                 SuggestionLozengeSurfaceStyle.SOLID -> {
@@ -310,6 +346,8 @@ private fun SuggestionLozengeSlot(
                     border =
                         if (isCurrentWord) {
                             BorderStroke(1.dp, theme.currentWordHighlightColor ?: newWordHighlightColor)
+                        } else if (isCorrection) {
+                            BorderStroke(1.dp, theme.correctionBorderColor)
                         } else {
                             when (theme.borderStyle) {
                                 SuggestionLozengeBorderStyle.SOLID -> {
@@ -325,6 +363,7 @@ private fun SuggestionLozengeSlot(
                         },
                     modifier =
                         themedModifier
+                            .semantics { if (isCorrection) contentDescription = "Spelling correction: ${currentSuggestion.candidate.text}" }
                             .animateContentSize(
                                 animationSpec =
                                     when (motionStyle) {
@@ -349,16 +388,18 @@ private fun SuggestionLozengeSlot(
                             ).combinedClickable(
                 hapticFeedbackEnabled = false,
                                 onClick = { onSuggestionClick(currentSuggestion) },
-                                onLongClick = { onSuggestionLongClick?.invoke(currentSuggestion) },
+                                onLongClick = if (isCurrentWord) { { onSuggestionLongClick?.invoke(currentSuggestion); Unit } } else null,
                             ),
                 ) {
                     Text(
-                        text = displayText ?: currentSuggestion,
+                        text = if (isCorrection) "↺ ${currentSuggestion.candidate.text}" else if (isCurrentWord) displayText ?: currentSuggestion.candidate.text else currentSuggestion.candidate.text,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         color =
                             if (isCurrentWord) {
                                 theme.currentWordHighlightColor ?: newWordHighlightColor
+                            } else if (isCorrection) {
+                                theme.correctionTextColor
                             } else {
                                 (KeyThemePreferences.current.glyphColor ?: MaterialTheme.colorScheme.onSurface).copy(
                                     alpha = if (isBest) 1f else 0.88f,
@@ -424,12 +465,14 @@ fun SuggestionBarV2(
             previous = position
         }
     }
+    var correctionsEnabled by remember { mutableStateOf(SuggestionPreferences.correctionsEnabled(ime)) }
     var enabled by remember { mutableStateOf(SuggestionPreferences.enabled(ime)) }
     DisposableEffect(ime) {
         val preferences = ime.getSharedPreferences("suggestion_preferences", Context.MODE_PRIVATE)
         val listener =
             SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
                 enabled = SuggestionPreferences.enabled(ime)
+                correctionsEnabled = SuggestionPreferences.correctionsEnabled(ime)
             }
         preferences.registerOnSharedPreferenceChangeListener(listener)
         onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
@@ -437,7 +480,9 @@ fun SuggestionBarV2(
 
     var currentToken by remember { mutableStateOf("") }
     var prefix by remember { mutableStateOf("") }
-    var suggestions by remember { mutableStateOf(emptyList<String>()) }
+    var suggestions by remember { mutableStateOf(emptyList<VisibleSuggestion>()) }
+    var typedCandidate by remember { mutableStateOf<VisibleSuggestion?>(null) }
+    var lastCorrectionMode by remember { mutableStateOf(false) }
     var showCurrentWord by remember { mutableStateOf(AdvancedKeyWordPreferences.showCurrentWord(ime)) }
     var longPressAddWord by remember { mutableStateOf(AdvancedKeyWordPreferences.longPressAddWord(ime)) }
     val motionStyle = remember { SuggestionMotionPreferences.load(ime) }
@@ -468,6 +513,7 @@ fun SuggestionBarV2(
             currentToken = ""
             prefix = ""
             suggestions = emptyList()
+            typedCandidate = null
             justAddedWord = null
             connectionWasMissing = false
         },
@@ -501,11 +547,23 @@ fun SuggestionBarV2(
 
         val nextToken = TOKEN_PATTERN_V2.find(beforeCursor)?.value.orEmpty()
         val nextPrefix = SUGGESTION_PREFIX_PATTERN_V2.find(nextToken)?.value.orEmpty()
-        if (nextToken != currentToken || nextPrefix != prefix) {
+        val correctionMode = correctionsEnabled && spellingAllowed(ime)
+        val editor = ime.currentInputEditorInfo
+        if (nextToken != currentToken || nextPrefix != prefix || correctionMode != lastCorrectionMode ||
+            typedCandidate?.beforeCursor != beforeCursor || typedCandidate?.connection !== connection || typedCandidate?.editor !== editor) {
+            lastCorrectionMode = correctionMode
             currentToken = nextToken
             prefix = nextPrefix
             val suggestStarted = SystemClock.uptimeMillis()
-            suggestions = KeywiSuggestionEngine.suggest(ime, nextToken, nextPrefix, MAX_VISIBLE_SUGGESTIONS)
+            typedCandidate = VisibleSuggestion(SuggestionCandidate(nextToken, CandidateKind.TYPED), nextToken, nextPrefix, beforeCursor, connection, editor)
+            suggestions = emptyList()
+            val matches = withContext(Dispatchers.IO) {
+                KeywiSuggestionEngine.candidates(ime, nextToken, nextPrefix, correctionMode, MAX_VISIBLE_SUGGESTIONS)
+            }
+            if (ime.activeInputConnectionOrNull() === connection && ime.currentInputEditorInfo === editor &&
+                connection.getTextBeforeCursor(64, 0)?.toString() == beforeCursor) {
+                suggestions = matches.map { VisibleSuggestion(it, nextToken, nextPrefix, beforeCursor, connection, editor) }
+            }
             KeywiDiagnostics.performance(
                 "PERF_INPUT",
                 "suggestion lookup",
@@ -530,7 +588,7 @@ fun SuggestionBarV2(
         }
     val currentWordVisible = page == ToolbarPage.CHARACTERS && enabled && !privateField && showCurrentWord && currentToken.isNotEmpty()
     val displayed =
-        ((if (currentWordVisible) listOf(currentToken) else emptyList()) + orderedSuggestions)
+        ((if (currentWordVisible) listOfNotNull(typedCandidate) else emptyList()) + orderedSuggestions)
             .take(MAX_VISIBLE_SUGGESTIONS)
 
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -564,7 +622,6 @@ fun SuggestionBarV2(
                                 displayedCount = displayed.size,
                                 motionStyle = motionStyle,
                                 theme = lozengeTheme,
-                                isCurrentWord = isCurrentWord,
                                 newWordHighlightColor = newWordHighlightColor,
                                 displayText =
                                     if (isCurrentWord && justAddedWord == currentToken) {
@@ -572,24 +629,44 @@ fun SuggestionBarV2(
                                     } else {
                                         null
                                     },
-                                onSuggestionClick = { suggestion ->
-                                    val replacementLength = if (isCurrentWord) currentToken.length else prefix.length
-                                    if (replacementLength > 0) {
-                                        val connection = ime.activeInputConnectionOrNull()
-                                        connection?.deleteSurroundingText(replacementLength, 0)
-                                        connection?.commitText("$suggestion ", 1)
-                                        if (connection != null) {
-                                            ActionSoundEngine.fire(ime, event = SoundEvent.SUGGESTION_SELECTED, phase = SoundTrigger.PRESS)
+                                onSuggestionClick = { visible ->
+                                    val connection = ime.activeInputConnectionOrNull()
+                                    val candidate = visible.candidate
+                                    val replacementLength = if (candidate.kind == CandidateKind.COMPLETION &&
+                                        !candidate.text.startsWith(visible.token, ignoreCase = true)) visible.prefix.length else visible.token.length
+                                    val valid = connection != null && connection === visible.connection &&
+                                        ime.currentInputEditorInfo === visible.editor &&
+                                        connection.getTextBeforeCursor(64, 0)?.toString() == visible.beforeCursor &&
+                                        !ime.inputContext.hasSelection &&
+                                        connection.getSelectedText(0).isNullOrEmpty() &&
+                                        (candidate.kind != CandidateKind.CORRECTION ||
+                                            (correctionsEnabled && spellingAllowed(ime) &&
+                                                connection.getTextAfterCursor(1, 0)?.toString()?.let { it.isEmpty() || it[0].isWhitespace() } == true))
+                                    if (valid && replacementLength > 0 && connection != null) {
+                                        connection.beginBatchEdit()
+                                        try {
+                                            if (connection.deleteSurroundingText(replacementLength, 0)) {
+                                                connection.commitText("${candidate.text} ", 1)
+                                                ActionSoundEngine.fire(ime, event = SoundEvent.SUGGESTION_SELECTED, phase = SoundTrigger.PRESS)
+                                            }
+                                        } finally {
+                                            connection.endBatchEdit()
                                         }
-                                        currentToken = ""
-                                        prefix = ""
-                                        suggestions = emptyList()
                                     }
+                                    currentToken = ""
+                                    prefix = ""
+                                    typedCandidate = null
+                                    suggestions = emptyList()
                                 },
                                 onSuggestionLongClick =
                                     if (isCurrentWord && longPressAddWord) {
-                                        { word ->
-                                            runCatching {
+                                        { visible ->
+                                            val word = visible.candidate.text
+                                            if (ime.activeInputConnectionOrNull() === visible.connection &&
+                                                ime.currentInputEditorInfo === visible.editor &&
+                                                visible.connection.getTextBeforeCursor(64, 0)?.toString() == visible.beforeCursor &&
+                                                !ime.inputContext.isPassword &&
+                                                visible.candidate.kind == CandidateKind.TYPED) runCatching {
                                                 UserDictionary.Words.addWord(
                                                     ime,
                                                     word,
@@ -599,13 +676,8 @@ fun SuggestionBarV2(
                                                 )
                                             }.onSuccess {
                                                 KeywiPersonalDictionary.add(ime, word)
-                                                suggestions =
-                                                    KeywiSuggestionEngine.suggest(
-                                                        ime,
-                                                        currentToken,
-                                                        prefix,
-                                                        MAX_VISIBLE_SUGGESTIONS,
-                                                    )
+                                                suggestions = emptyList()
+                                                typedCandidate = null // Force a lookup with the updated personal dictionary.
                                                 justAddedWord = word
                                                 Toast
                                                     .makeText(
@@ -775,7 +847,7 @@ internal fun SuggestionPollingEffect(
     enabled: Boolean,
     privateField: Boolean,
     onInactive: () -> Unit,
-    onPoll: () -> Unit,
+    onPoll: suspend () -> Unit,
 ) {
     val poll by rememberUpdatedState(onPoll)
     val clear by rememberUpdatedState(onInactive)

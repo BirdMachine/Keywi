@@ -1082,6 +1082,9 @@ object ThemeEngine {
                 "currentWordBackgroundColor",
                 state.currentWordBackgroundColor.value.toString(),
             ).put("currentWordHighlightColor", state.currentWordHighlightColor?.value?.toString())
+            .put("correctionTextColor", state.correctionTextColor.value.toString())
+            .put("correctionBorderColor", state.correctionBorderColor.value.toString())
+            .put("correctionFillColor", state.correctionFillColor.value.toString())
 
     private fun decodeLozenges(json: JSONObject) =
         SuggestionLozengeThemeState(
@@ -1099,6 +1102,9 @@ object ThemeEngine {
                     it.isNotBlank() &&
                         it != "null"
                 }?.let { decodeColor(it, Color(0xFF52FF52)) },
+            decodeColor(json.optString("correctionTextColor"), Color(0xFFFFE7B2)),
+            decodeColor(json.optString("correctionBorderColor"), Color(0xFFE7B76D)),
+            decodeColor(json.optString("correctionFillColor"), Color(0xFF473427)),
         )
 
     private fun encodeGradient(gradient: KeyboardBackdrop): JSONObject {
