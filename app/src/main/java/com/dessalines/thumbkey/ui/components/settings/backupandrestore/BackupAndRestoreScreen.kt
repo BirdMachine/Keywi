@@ -214,6 +214,7 @@ fun BackupAndRestoreScreen(
                         .verticalScroll(rememberScrollState())
                         .padding(padding),
             ) {
+                CloudNestPanel()
                 ProvidePreferenceTheme {
                     Preference(
                         title = { Text(stringResource(R.string.backup_database)) },

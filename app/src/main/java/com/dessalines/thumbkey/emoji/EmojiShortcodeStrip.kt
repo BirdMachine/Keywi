@@ -41,7 +41,7 @@ fun EmojiShortcodeStrip(ime: IMEService, active: Boolean) {
                 suggestions = null
                 dismissed = false
             } else {
-                val result = EmojiShortcodeEditor.read(ime.activeInputConnectionOrNull())
+                val result = EmojiShortcodeEditor.read(ime.activeInputConnectionOrNull(), EmojiShortcodePreferences.trigger(ime))
                 if (result == null) dismissed = false
                 suggestions = if (dismissed) null else result
             }
@@ -71,7 +71,7 @@ fun EmojiShortcodeStrip(ime: IMEService, active: Boolean) {
                             .semantics { contentDescription = match.alias.replace('_', ' ') }
                             .clickable {
                                 if (ime.isInputViewShown && EmojiShortcodePreferences.enabled(ime) && EmojiShortcodeEditor.allowed(ime.inputContext)) {
-                                    EmojiShortcodeEditor.replace(ime.activeInputConnectionOrNull(), current, match)
+                                    EmojiShortcodeEditor.replace(ime.activeInputConnectionOrNull(), current, match, EmojiShortcodePreferences.trigger(ime))
                                 }
                                 dismissed = true
                                 suggestions = null

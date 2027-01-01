@@ -1,5 +1,7 @@
 package com.dessalines.thumbkey.emoji
 
+import com.dessalines.thumbkey.inlineformat.InlineTriggerRules
+
 /**
  * Local, non-destructive MessagEase-style lookup, adapted from the upstream harvest.
  * The editor is modified only when an explicit suggestion is selected.
@@ -9,7 +11,6 @@ object EmojiShortcodeSearch {
     data class Suggestions(val trigger: String, val matches: List<Match>)
 
     const val MAX_READ = 64
-    private val triggerPattern = Regex("(?:^|[\\s(\\[{])(::[A-Za-z0-9_-]{0,32})$")
     private val aliases = """
         😊 smile_blush happy
         😂 joy laugh tears
@@ -185,10 +186,15 @@ object EmojiShortcodeSearch {
         Match(emoji, alias)
     }
 
-    fun suggest(beforeCursor: CharSequence?, limit: Int = 24): Suggestions? {
-        if (beforeCursor.isNullOrEmpty() || limit <= 0) return null
+    fun suggest(
+        beforeCursor: CharSequence?,
+        limit: Int = 24,
+        delimiter: String = InlineTriggerRules.DEFAULT_EMOJI,
+    ): Suggestions? {
+        if (beforeCursor.isNullOrEmpty() || limit <= 0 || delimiter.length !in 2..4) return null
+        val triggerPattern = Regex("(?:^|[\\s(\\[{])(${Regex.escape(delimiter)}[A-Za-z0-9_-]{0,32})$")
         val trigger = triggerPattern.find(beforeCursor)?.groupValues?.get(1) ?: return null
-        val prefix = trigger.drop(2).lowercase().replace('-', '_')
+        val prefix = trigger.drop(delimiter.length).lowercase().replace('-', '_')
         val candidates = aliases.filter { match ->
             match.alias.split(' ').any { alias ->
                 alias.startsWith(prefix) || alias.contains("_$prefix")

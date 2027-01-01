@@ -23,6 +23,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.dessalines.thumbkey.db.AppDB
 import com.dessalines.thumbkey.db.AppSettingsRepository
 import com.dessalines.thumbkey.db.AppSettingsViewModel
+import com.dessalines.thumbkey.ui.components.settings.lookandfeel.KeyboardTuningPage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -116,6 +117,46 @@ class SettingsDirectoryTest {
         showDirectory(enabled = true, selected = false)
         compose.onNodeWithText("Keyboard setup").assertIsDisplayed().performClick()
         compose.onNodeWithText("Destination: setup").assertIsDisplayed()
+    }
+
+    @Test fun focusedTuningDestinationsHaveSingleOwner() {
+        val owners = mapOf(
+            KeyboardTuningPage.DISPLAY to SettingsSection.APPEARANCE,
+            KeyboardTuningPage.LABELS to SettingsSection.APPEARANCE,
+            KeyboardTuningPage.SIZE to SettingsSection.LAYOUT,
+            KeyboardTuningPage.MOTION to SettingsSection.TYPING,
+            KeyboardTuningPage.VIBRATION to SettingsSection.SOUND,
+        )
+        assertEquals(KeyboardTuningPage.entries.toSet(), owners.keys)
+        owners.forEach { (page, section) ->
+            assertEquals(section, settingsSectionForRoute(page.route))
+            assertEquals(1, settingsDirectory.count { it.route == page.route })
+        }
+        assertEquals(SettingsSection.LAYOUT, settingsSectionForRoute("lookAndFeel"))
+    }
+
+    @Test fun searchFindsVibrationWithoutSendingUserToSizeControls() {
+        showDirectory()
+        compose.onNodeWithText("Search settings").performTextReplacement("haptics")
+        compose.onNodeWithText("Vibration").performScrollTo().performClick()
+        compose.onNodeWithText("Destination: tuningVibration").assertIsDisplayed()
+        compose.runOnIdle { nav.popBackStack() }
+        compose.onNodeWithText("haptics").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Clear search").performClick()
+        compose.onNodeWithText("Search settings").performTextReplacement("key width")
+        compose.onNodeWithText("Size & position").performScrollTo().performClick()
+        compose.onNodeWithText("Destination: tuningSize").assertIsDisplayed()
+    }
+
+    @Test fun integratedReleaseControlsAreDiscoverableByFeatureName() {
+        showDirectory()
+        compose.onNodeWithText("Search settings").performTextReplacement("cloud nest")
+        compose.onNodeWithText("Backup and restore").performScrollTo().performClick()
+        compose.onNodeWithText("Destination: backupAndRestore").assertIsDisplayed()
+        compose.runOnIdle { nav.popBackStack() }
+        compose.onNodeWithText("Search settings").performTextReplacement("formatter trigger")
+        compose.onNodeWithText("Field adaptation").performScrollTo().performClick()
+        compose.onNodeWithText("Destination: contextEngine").assertIsDisplayed()
     }
 
     @Test fun searchMatchesWordsAcrossLabelsAndAliasesWithoutDependingOnOrder() {

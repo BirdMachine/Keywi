@@ -39,6 +39,15 @@ object SuggestionPreferences {
             .getSharedPreferences(SUGGESTION_PREFS, Context.MODE_PRIVATE)
             .getBoolean(SUGGESTIONS_ENABLED, true)
 
+    fun correctionsEnabled(context: Context): Boolean =
+        context.getSharedPreferences(SUGGESTION_PREFS, Context.MODE_PRIVATE)
+            .getBoolean("corrections_enabled", false)
+
+    fun setCorrectionsEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(SUGGESTION_PREFS, Context.MODE_PRIVATE)
+            .edit().putBoolean("corrections_enabled", enabled).apply()
+    }
+
     fun setEnabled(
         context: Context,
         enabled: Boolean,
