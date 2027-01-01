@@ -34,6 +34,7 @@ object KeywiPersonalDictionary {
 }
 
 object KeywiSuggestionEngine {
+    @Volatile private var spellingIndex: SpellingIndex? = null
     private var bundledWords: List<String>? = null
     private var androidWords: List<Pair<String, Int>> = emptyList()
     private var androidWordsLoadedAt = 0L
@@ -75,6 +76,22 @@ object KeywiSuggestionEngine {
                 result
             }.getOrDefault(emptyList())
         return androidWords
+    }
+
+    @Synchronized
+    internal fun candidates(
+        context: Context,
+        token: String,
+        prefix: String,
+        correctionsAllowed: Boolean,
+        limit: Int = 5,
+    ): List<SuggestionCandidate> {
+        val completions = suggest(context, token, prefix, limit)
+        val corrections = if (correctionsAllowed && token == prefix && plainSpellingToken(token)) {
+            val index = spellingIndex ?: SpellingIndex(loadBundled(context)).also { spellingIndex = it }
+            index.corrections(token, KeywiPersonalDictionary.words(context) + loadAndroidWords(context).map { it.first })
+        } else emptyList()
+        return combineCandidates(completions, corrections, limit)
     }
 
     fun suggest(
