@@ -92,9 +92,10 @@ private data class VisibleSuggestion(
     val editor: EditorInfo?,
 )
 
-private fun spellingAllowed(ime: IMEService): Boolean {
-    val context = ime.inputContext
-    val capabilities = ContextEnginePolicy.evaluate(context, ContextEnginePreferences.load(ime))
+internal fun spellingAllowed(
+    context: com.dessalines.thumbkey.inputcontext.InputContext,
+    capabilities: com.dessalines.thumbkey.inputcontext.InputCapabilities,
+): Boolean {
     val type = context.inputType
     val variation = type and InputType.TYPE_MASK_VARIATION
     return capabilities.canOfferSuggestions && !capabilities.isSensitive && !context.hasSelection &&
@@ -103,6 +104,9 @@ private fun spellingAllowed(ime: IMEService): Boolean {
         variation in setOf(InputType.TYPE_TEXT_VARIATION_NORMAL, InputType.TYPE_TEXT_VARIATION_SHORT_MESSAGE,
             InputType.TYPE_TEXT_VARIATION_LONG_MESSAGE, InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT)
 }
+
+private fun spellingAllowed(ime: IMEService): Boolean =
+    spellingAllowed(ime.inputContext, ContextEnginePolicy.evaluate(ime.inputContext, ContextEnginePreferences.load(ime)))
 
 private const val BAR_HEIGHT_DP = 42
 private const val MOTION_PREFS = "suggestion_motion_preferences"

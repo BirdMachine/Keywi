@@ -177,8 +177,8 @@
     <string name="settings_entry_background_summary">Images, GIFs, opacity and gradients</string>
     <string name="settings_entry_background_keywords">wallpaper backdrop picture</string>
     <string name="settings_entry_suggestion_style">Suggestion bar</string>
-    <string name="settings_entry_suggestion_style_summary">Toolbar, suggestion chips and current-word colors</string>
-    <string name="settings_entry_suggestion_style_keywords">lozenge pill highlight</string>
+    <string name="settings_entry_suggestion_style_summary">Toolbar, suggestion chips, spelling corrections and current-word colors</string>
+    <string name="settings_entry_suggestion_style_keywords">lozenge pill highlight spelling correction colors border fill</string>
     <string name="settings_entry_key_style">Key styling</string>
     <string name="settings_entry_key_style_summary">Fill, borders, shadows and individual key designs</string>
     <string name="settings_entry_key_style_keywords">paint gradient color</string>
@@ -213,8 +213,8 @@
     <string name="settings_entry_context_summary">Adapt typing to the current text field</string>
     <string name="settings_entry_context_keywords">context engine input email password emoji shortcode double colon search</string>
     <string name="settings_entry_dictionary">Current word &amp; dictionary</string>
-    <string name="settings_entry_dictionary_summary">Open Keys &amp; groups, then Actions &amp; values for word and dictionary controls</string>
-    <string name="settings_entry_dictionary_keywords">unfinished word chip suggestions personal dictionary</string>
+    <string name="settings_entry_dictionary_summary">Open Keys &amp; groups, then Actions &amp; values for spelling corrections and dictionary controls</string>
+    <string name="settings_entry_dictionary_keywords">unfinished word chip suggestions personal dictionary spellcheck spelling correction corrections typo</string>
     <string name="settings_entry_clipboard">Clipboard history</string>
     <string name="settings_entry_clipboard_summary">History, retention and clipboard behavior</string>
     <string name="settings_entry_clipboard_keywords">copy paste clips privacy</string>
