@@ -221,8 +221,8 @@
     <string name="settings_entry_gestures_summary">Capitalization, spacing, swipes, holds and sensitivity</string>
     <string name="settings_entry_gestures_keywords">autocorrect caps deadzone drag slide</string>
     <string name="settings_entry_context">Field adaptation</string>
-    <string name="settings_entry_context_summary">Adapt typing to the current text field</string>
-    <string name="settings_entry_context_keywords">context engine input email password emoji shortcode double colon search</string>
+    <string name="settings_entry_context_summary">Adapt to the current field and configure inline emoji and formatter rails</string>
+    <string name="settings_entry_context_keywords">context engine input email password emoji shortcode double colon search inline formatter trigger summon rail stream semicolon</string>
     <string name="settings_entry_dictionary">Current word &amp; dictionary</string>
     <string name="settings_entry_dictionary_summary">Open Keys &amp; groups, then Actions &amp; values for spelling corrections and dictionary controls</string>
     <string name="settings_entry_dictionary_keywords">unfinished word chip suggestions personal dictionary spellcheck spelling correction corrections typo</string>
@@ -257,8 +257,8 @@
     <string name="settings_entry_power_summary">Balance motion, effects and refresh rate against battery use</string>
     <string name="settings_entry_power_keywords">battery performance conserved restricted unbridled desperate</string>
     <string name="settings_entry_backup">Backup and restore</string>
-    <string name="settings_entry_backup_summary">Import or export the settings database; themes and media are exported separately</string>
-    <string name="settings_entry_backup_keywords">backups data recovery export import</string>
+    <string name="settings_entry_backup_summary">Cloud Nest portable configuration, WebDAV sync, and legacy settings database backup</string>
+    <string name="settings_entry_backup_keywords">backups data recovery export import cloud nest webdav nextcloud sync portable configuration archive themes devices restore</string>
     <string name="settings_entry_diagnostics">Debug &amp; diagnostics</string>
     <string name="settings_entry_diagnostics_summary">Logs, crash reports, process exits and performance details</string>
     <string name="settings_entry_diagnostics_keywords">debugging troubleshooting</string>

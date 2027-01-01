@@ -148,6 +148,17 @@ class SettingsDirectoryTest {
         compose.onNodeWithText("Destination: tuningSize").assertIsDisplayed()
     }
 
+    @Test fun integratedReleaseControlsAreDiscoverableByFeatureName() {
+        showDirectory()
+        compose.onNodeWithText("Search settings").performTextReplacement("cloud nest")
+        compose.onNodeWithText("Backup and restore").performScrollTo().performClick()
+        compose.onNodeWithText("Destination: backupAndRestore").assertIsDisplayed()
+        compose.runOnIdle { nav.popBackStack() }
+        compose.onNodeWithText("Search settings").performTextReplacement("formatter trigger")
+        compose.onNodeWithText("Field adaptation").performScrollTo().performClick()
+        compose.onNodeWithText("Destination: contextEngine").assertIsDisplayed()
+    }
+
     @Test fun searchMatchesWordsAcrossLabelsAndAliasesWithoutDependingOnOrder() {
         assertTrue(matchesSettingsSearch(" GIF  background ", "Keyboard background", "Images and GIFs"))
         assertTrue(matchesSettingsSearch("battery POWER", "Power options", "battery"))
