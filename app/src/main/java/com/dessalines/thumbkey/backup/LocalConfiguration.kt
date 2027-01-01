@@ -60,6 +60,10 @@ private val preferences =
         add(SyncCategory.PRIVATE, "kaomoji_search_sources", ValueType.JSON, "sources")
         add(SyncCategory.PRIVATE, "kaomoji_search_sources", ValueType.TEXT, "active")
 
+        add(SyncCategory.TOOLS, "emoji_shortcode_preferences", ValueType.BOOLEAN, "enabled")
+        add(SyncCategory.TOOLS, "emoji_shortcode_preferences", ValueType.TEXT, "trigger")
+        add(SyncCategory.TOOLS, "inline_formatter_preferences", ValueType.BOOLEAN, "enabled", "one_word")
+        add(SyncCategory.TOOLS, "inline_formatter_preferences", ValueType.TEXT, "trigger")
         add(SyncCategory.TOOLS, "toolbar_views", ValueType.BOOLEAN, "invert_tool_scroll", "legacy_single_tap")
         add(SyncCategory.TOOLS, "toolbar_views", ValueType.TEXT, "home", "icon_style", "DOUBLE_TAP", "TRIPLE_TAP", "HOLD", "picker_style")
         add(SyncCategory.THEMES, "keywi_gradient_library", ValueType.OBJECTS, "gradients_json")
@@ -371,6 +375,13 @@ internal class LocalConfiguration(
     }
 
     internal fun validate(config: Configuration) {
+        if (SyncCategory.TOOLS in config.covered) {
+            val emoji = config.records["TOOLS/prefs/emoji_shortcode_preferences/trigger"]?.let(::text) ?: "::"
+            val format = config.records["TOOLS/prefs/inline_formatter_preferences/trigger"]?.let(::text) ?: ";;"
+            val punctuation = ":;*~/!?@#$%^&+=|."
+            require(listOf(emoji, format).all { it.length in 2..4 && it.all { c -> c in punctuation } } &&
+                !emoji.startsWith(format) && !format.startsWith(emoji)) { "Invalid or conflicting inline rail triggers" }
+        }
         val specs = preferenceSpecs(config.records.keys).associateBy { it.id }
         val objects = specs.values.filter { it.type == ValueType.OBJECTS }.associateBy { it.id }
         var total = config.encode().size

@@ -37,7 +37,7 @@ import com.dessalines.thumbkey.backup.SyncConflict
 import com.dessalines.thumbkey.backup.WebDavProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import java.time.LocalDate
+
 
 @Composable
 internal fun CloudNestPanel() {
@@ -53,6 +53,7 @@ internal fun CloudNestPanel() {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var restoreUri by remember { mutableStateOf<Uri?>(null) }
+    var restorePrevious by remember { mutableStateOf(false) }
     var first by remember { mutableStateOf(false) }
     var initial by remember { mutableStateOf<InitialSync?>(null) }
     var conflicts by remember { mutableStateOf<List<SyncConflict>>(emptyList()) }
@@ -123,8 +124,9 @@ internal fun CloudNestPanel() {
             Checkbox(checked = includeDevice, onCheckedChange = { includeDevice = it }, enabled = !busy)
             Text("Include device sizing, vibration and performance in portable files (cloud sync never changes these).")
         }
-        Button(onClick = { export.launch("${LocalDate.now()}-keywi-configuration.zip") }, enabled = !busy) { Text("Export portable configuration") }
+        Button(onClick = { export.launch("${System.currentTimeMillis()}-keywi-configuration.zip") }, enabled = !busy) { Text("Export portable configuration") }
         Button(onClick = { import.launch(arrayOf("application/zip", "application/octet-stream")) }, enabled = !busy) { Text("Import portable configuration") }
+        TextButton(onClick = { restorePrevious = true }, enabled = !busy) { Text("Undo last configuration restore") }
         Text("Direct WebDAV / Nextcloud sync")
         Text("Create a dedicated folder on your own WebDAV server first. Enter its HTTPS folder URL, account and app password. This is on-demand two-way sync, not background sync. Files can be read by your hosting provider; they are not end-to-end encrypted. Use a private folder. Passwords are never saved.")
         OutlinedTextField(value = endpoint, onValueChange = { endpoint = it; initial = null; choices = emptyMap() }, enabled = !busy, singleLine = true, label = { Text("HTTPS folder URL") }, modifier = Modifier.fillMaxWidth())
@@ -141,6 +143,15 @@ internal fun CloudNestPanel() {
             text = { Text("Selected settings and themes will be replaced by the file. A pre-restore snapshot is kept locally. Only import files from a source you trust.") },
             confirmButton = { TextButton(onClick = { restoreUri = null; runOperation { nest.restore(uri, includePrivate, includeDevice); message = "Configuration restored. Reopen settings and keyboard to refresh." } }) { Text("Restore") } },
             dismissButton = { TextButton(onClick = { restoreUri = null }) { Text("Cancel") } },
+        )
+    }
+    if (restorePrevious) {
+        AlertDialog(
+            onDismissRequest = { restorePrevious = false },
+            title = { Text("Restore previous local configuration?") },
+            text = { Text("Revert to the last local pre-restore snapshot. This does not contact the cloud; a later sync may reconcile the changes.") },
+            confirmButton = { TextButton(onClick = { restorePrevious = false; runOperation { nest.restorePrevious(); message = "Previous local configuration restored." } }) { Text("Restore previous") } },
+            dismissButton = { TextButton(onClick = { restorePrevious = false }) { Text("Cancel") } },
         )
     }
     if (first) {

@@ -43,6 +43,12 @@ internal class ManualCloudNest(private val context: Context) {
         local.apply(incoming, local.capture(incoming.covered))
     }
 
+    suspend fun restorePrevious() = exclusive {
+        val snapshot = local.history().firstOrNull() ?: throw InvalidSync("No local pre-restore snapshot is available.")
+        val incoming = snapshot.inputStream().use { BackupArchive.read(it, local::cache) }
+        local.apply(incoming, local.capture(incoming.covered))
+    }
+
     suspend fun sync(
         provider: WebDavProvider,
         includePrivate: Boolean,

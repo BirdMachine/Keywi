@@ -8,6 +8,7 @@ import com.dessalines.thumbkey.ui.components.keyboard.ToolbarViewPreferences
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -48,6 +49,22 @@ class LocalConfigurationTest {
         assertTrue(ToolbarViewPreferences.legacySingleTap(context))
         assertEquals(JsonPrimitive(88), local.capture(setOf(SyncCategory.DEVICE)).records.getValue("DEVICE/room/key_height_v18").value)
         assertTrue(local.capture(setOf(SyncCategory.PRIVATE)).encode().decodeToString().contains("private-sample"))
+    }
+
+    @Test
+    fun inlineRailsCaptureOnlySafePreferencesAndRejectCollidingTriggers() {
+        settings
+        context.getSharedPreferences("emoji_shortcode_preferences", Context.MODE_PRIVATE).edit()
+            .putBoolean("enabled", true).putString("trigger", "::").putString("typed", "not-a-setting").commit()
+        context.getSharedPreferences("inline_formatter_preferences", Context.MODE_PRIVATE).edit()
+            .putBoolean("one_word", true).putString("trigger", ";;").commit()
+        val local = LocalConfiguration(context)
+        val before = local.capture(setOf(SyncCategory.TOOLS))
+        assertTrue(before.records.containsKey("TOOLS/prefs/emoji_shortcode_preferences/trigger"))
+        assertFalse(before.encode().decodeToString().contains("not-a-setting"))
+        local.validate(before)
+        val invalid = before.copy(records = before.records + ("TOOLS/prefs/inline_formatter_preferences/trigger" to ConfigRecord(JsonPrimitive(":::"))))
+        assertThrows(IllegalArgumentException::class.java) { local.validate(invalid) }
     }
 
     @Test
