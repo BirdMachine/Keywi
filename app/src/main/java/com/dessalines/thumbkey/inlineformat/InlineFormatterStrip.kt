@@ -57,7 +57,7 @@ fun InlineFormatterStrip(ime: IMEService, visible: Boolean) {
         }
     }
 
-    if (!visible || !opening && !session.active) return
+    if (!visible || (!opening && !session.active)) return
     Surface(
         modifier = Modifier.fillMaxWidth().height(42.dp).testTag("inline-formatter-strip"),
         color = MaterialTheme.colorScheme.surface,

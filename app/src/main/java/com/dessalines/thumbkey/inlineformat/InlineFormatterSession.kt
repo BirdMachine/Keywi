@@ -31,7 +31,7 @@ class InlineFormatterSession {
         if (connection == null || !connection.getSelectedText(0).isNullOrEmpty()) return false
         val preceding = before(connection) ?: return false
         val next = connection.getTextAfterCursor(1, 0)?.firstOrNull()
-        return (next == null || !next.isLetterOrDigit() && next !in trigger) &&
+        return (next == null || (!next.isLetterOrDigit() && next !in trigger)) &&
             InlineTriggerRules.boundarySuffix(preceding, trigger)
     }
 
