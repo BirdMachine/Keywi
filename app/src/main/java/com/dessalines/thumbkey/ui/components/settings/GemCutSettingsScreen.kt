@@ -183,9 +183,9 @@ fun GemCutSettingsScreen(
                 }
                 Text(
                     if (facet == FacetId.HK_LIKE) {
-                        "HK-Like is experimental and currently uses its own prototype character rows. Your saved ME layout is retained."
+                        "HK-Like uses its own full-width tap rows and desktop controls. Swipe mappings, custom boards and Tool Deck are not available on this frame yet. Your saved ME layout is retained."
                     } else {
-                        "The preview follows your selected character layout, including modified keys. Switch ABC / ⇧ / 123 to inspect its layers."
+                        "ME-Like uses your selected character layout and modified keys, including supported swipes, custom boards and Tool Deck. Switch ABC / ⇧ / 123 to inspect its layers."
                     },
                     color = colors.textMuted,
                     style = MaterialTheme.typography.bodySmall,
@@ -196,7 +196,7 @@ fun GemCutSettingsScreen(
                     style = MaterialTheme.typography.labelMedium,
                 )
                 Text(
-                    "Changing cuts keeps your colors and character assignments saved. Theme controls live in Look & Feel; character controls live in Layouts and Modify keys.",
+                    "Changing cuts keeps your colors and character assignments saved. Find theme controls in Appearance and character controls in Layout & keys.",
                     color = colors.textMuted,
                     style = MaterialTheme.typography.bodySmall,
                 )

@@ -36,14 +36,34 @@ data class GemCutSelection(
     val theme: ThemeId,
 )
 
+/**
+ * Frame-level capabilities are necessary, not sufficient: a particular character
+ * layout, mode or user configuration may omit an otherwise supported action.
+ * Tutorials must check the actual mapping before requiring a specific gesture.
+ */
+enum class FacetCapability {
+    TAP_KEYS,
+    LAYERS,
+    DIRECTIONAL_KEY_SWIPES,
+    CHARACTER_LAYOUTS,
+    CUSTOM_BOARDS,
+    TOOL_DECK,
+    SIZE_AND_POSITION,
+    DESKTOP_CONTROL_LAYER,
+}
+
 /** Geometry capability description; deliberately contains no theme values. */
 data class FacetSpec(
     val id: FacetId,
     val displayName: String,
     val description: String,
-    val supportsLayers: Boolean = true,
-    val supportsCustomBoards: Boolean = true,
-)
+    val capabilities: Set<FacetCapability>,
+) {
+    val supportsLayers: Boolean get() = supports(FacetCapability.LAYERS)
+    val supportsCustomBoards: Boolean get() = supports(FacetCapability.CUSTOM_BOARDS)
+
+    fun supports(capability: FacetCapability): Boolean = capability in capabilities
+}
 
 object KeywiFacets {
     val meLike =
@@ -51,6 +71,15 @@ object KeywiFacets {
             id = FacetId.ME_LIKE,
             displayName = "ME-Like",
             description = "Keywi's MessageEase-like facet: a central 3×3 surface with persistent surrounding controls.",
+            capabilities = setOf(
+                FacetCapability.TAP_KEYS,
+                FacetCapability.LAYERS,
+                FacetCapability.DIRECTIONAL_KEY_SWIPES,
+                FacetCapability.CHARACTER_LAYOUTS,
+                FacetCapability.CUSTOM_BOARDS,
+                FacetCapability.TOOL_DECK,
+                FacetCapability.SIZE_AND_POSITION,
+            ),
         )
 
     val hkLike =
@@ -58,7 +87,14 @@ object KeywiFacets {
             id = FacetId.HK_LIKE,
             displayName = "HK-Like",
             description = "Dense Hacker's Keyboard-inspired power-user facet with desktop-like rows and controls.",
+            capabilities = setOf(
+                FacetCapability.TAP_KEYS,
+                FacetCapability.LAYERS,
+                FacetCapability.DESKTOP_CONTROL_LAYER,
+            ),
         )
 
     val all = listOf(meLike, hkLike)
+
+    fun spec(facet: FacetId): FacetSpec = all.first { it.id == facet }
 }

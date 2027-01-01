@@ -26,6 +26,9 @@ data class SuggestionLozengeThemeState(
     val currentWordBackgroundColor: Color = Color(0xFF031005),
     // Null in older theme documents preserves the previous global highlight choice.
     val currentWordHighlightColor: Color? = null,
+    val correctionTextColor: Color = Color(0xFFFFE7B2),
+    val correctionBorderColor: Color = Color(0xFFE7B76D),
+    val correctionFillColor: Color = Color(0xFF473427),
 )
 
 object SuggestionLozengeThemePreferences {
@@ -50,6 +53,9 @@ object SuggestionLozengeThemePreferences {
             borderGradient = readGradient(prefs, "border", BIRDIE_GOLD_BORDER),
             borderColor = readColor(prefs, "border_color", defaults.borderColor),
             borderWidth = prefs.getFloat("border_width", 1f).coerceIn(0f, 6f),
+            correctionTextColor = readColor(prefs, "correction_text", defaults.correctionTextColor),
+            correctionBorderColor = readColor(prefs, "correction_border", defaults.correctionBorderColor),
+            correctionFillColor = readColor(prefs, "correction_fill", defaults.correctionFillColor),
             currentWordBackgroundColor = readColor(prefs, "current_word_background", defaults.currentWordBackgroundColor),
             currentWordHighlightColor =
                 readColor(
@@ -75,6 +81,9 @@ object SuggestionLozengeThemePreferences {
                 writeGradient(this, "border", state.borderGradient)
                 putLong("border_color", state.borderColor.value.toLong())
                 putFloat("border_width", state.borderWidth.coerceIn(0f, 6f))
+                putLong("correction_text", state.correctionTextColor.value.toLong())
+                putLong("correction_border", state.correctionBorderColor.value.toLong())
+                putLong("correction_fill", state.correctionFillColor.value.toLong())
                 putLong("current_word_background", state.currentWordBackgroundColor.value.toLong())
                 state.currentWordHighlightColor?.let { putLong("current_word_highlight", it.value.toLong()) }
             }.apply()

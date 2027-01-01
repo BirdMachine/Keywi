@@ -484,6 +484,11 @@ private fun SuggestionLozengeAppearanceSection() {
                 Text("No lozenge border.")
             }
         }
+        Text("Spelling correction chips", style = MaterialTheme.typography.titleSmall)
+        Text("Correction chips keep a visible ↺ marker even when their colors match completions.", style = MaterialTheme.typography.bodySmall)
+        ColorEditor("Correction text", state.correctionTextColor) { persist(state.copy(correctionTextColor = it)) }
+        ColorEditor("Correction border", state.correctionBorderColor) { persist(state.copy(correctionBorderColor = it)) }
+        ColorEditor("Correction fill", state.correctionFillColor) { persist(state.copy(correctionFillColor = it)) }
         Text("Current / unfinished word chip", style = MaterialTheme.typography.titleSmall)
         Text(
             "The word you are still typing. Background alpha controls transparency; highlight colors its text and outline.",

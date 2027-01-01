@@ -54,6 +54,7 @@ import com.dessalines.thumbkey.db.KeyModificationsUpdate
 import com.dessalines.thumbkey.effects.ActionSoundPreferences
 import com.dessalines.thumbkey.effects.soundDirections
 import com.dessalines.thumbkey.ui.components.keyboard.ActionGifPreferences
+import com.dessalines.thumbkey.ui.components.keyboard.SuggestionPreferences
 import com.dessalines.thumbkey.ui.components.keyboard.AdvancedKeyWordPreferences
 import com.dessalines.thumbkey.ui.components.keyboard.MachineCutLayouts
 import com.dessalines.thumbkey.ui.components.keyboard.VisualRemapSlot
@@ -100,6 +101,7 @@ fun AdvancedKeyWordSelectionScreen(
     var selectedCol by remember { mutableIntStateOf(0) }
     var designGroupMode by remember { mutableStateOf(false) }
     var designKeys by remember { mutableStateOf(setOf("0:0")) }
+    var correctionsEnabled by remember { mutableStateOf(SuggestionPreferences.correctionsEnabled(context)) }
     var showCurrentWord by remember { mutableStateOf(AdvancedKeyWordPreferences.showCurrentWord(context)) }
     var longPressAdd by remember { mutableStateOf(AdvancedKeyWordPreferences.longPressAddWord(context)) }
     var effectsHk by remember { mutableStateOf(false) }
@@ -408,6 +410,15 @@ fun AdvancedKeyWordSelectionScreen(
                             "This adds the unfinished word (like “scr”) to the left side of the suggestion strip, MessageEase-style.",
                             style = MaterialTheme.typography.bodySmall,
                         )
+                        SettingSwitchRow(
+                            title = "Offer spelling corrections",
+                            checked = correctionsEnabled,
+                            onCheckedChange = {
+                                correctionsEnabled = it
+                                SuggestionPreferences.setCorrectionsEnabled(context, it)
+                            },
+                        )
+                        Text("Offline English dictionary. Corrections appear beside completions, and only replace text when tapped.", style = MaterialTheme.typography.bodySmall)
                         SettingSwitchRow(
                             title = "Show unfinished word in suggestions",
                             checked = showCurrentWord,

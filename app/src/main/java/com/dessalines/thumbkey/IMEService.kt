@@ -21,6 +21,9 @@ import com.dessalines.thumbkey.db.DEFAULT_CLIPBOARD_HISTORY_ENABLED
 import com.dessalines.thumbkey.db.DEFAULT_DISABLE_FULLSCREEN_EDITOR
 import com.dessalines.thumbkey.db.DEFAULT_SHOW_ON_SCREEN_KEYBOARD
 import com.dessalines.thumbkey.db.DEFAULT_USE_PRIVATE_CLIPBOARD
+import com.dessalines.thumbkey.emoji.EmojiShortcodeEditor
+import com.dessalines.thumbkey.inlineformat.InlineFormatterPreferences
+import com.dessalines.thumbkey.inlineformat.InlineFormatterSession
 import com.dessalines.thumbkey.inputcontext.ContextEnginePreferences
 import com.dessalines.thumbkey.inputcontext.InputContext
 import com.dessalines.thumbkey.inputcontext.SelectionContext
@@ -63,12 +66,24 @@ class IMEService :
     var currentKeyboardDefinition: KeyboardDefinition? = null
     var inputContext: InputContext = InputContext.fromEditorInfo(null)
         private set
+    val inlineFormatter = InlineFormatterSession()
     private var clipboardManager: ThumbKeyClipboardManager? = null
 
     /** Preserve Android's nullable connection contract during start/finish/destroy callbacks. */
     override fun interceptInputConnection(target: InputConnection?): InputConnection? {
         if (target == null) return null
-        return if (PaletteSearchCapture.shouldCapture()) PaletteSearchInputConnection(target) else target
+        if (PaletteSearchCapture.shouldCapture()) {
+            inlineFormatter.reset()
+            return PaletteSearchInputConnection(target)
+        }
+        if (!inlineFormatter.active) return target
+        if (!InlineFormatterPreferences.enabled(this) || !EmojiShortcodeEditor.allowed(inputContext)) {
+            inlineFormatter.reset()
+            return target
+        }
+        return inlineFormatter.wrap(target) {
+            InlineFormatterPreferences.enabled(this) && EmojiShortcodeEditor.allowed(inputContext)
+        }
     }
 
     fun activeInputConnectionOrNull(): InputConnection? = currentInputConnection
@@ -103,6 +118,7 @@ class IMEService :
         attribute: EditorInfo?,
         restarting: Boolean,
     ) {
+        inlineFormatter.reset()
         super.onStartInput(attribute, restarting)
         PaletteSearchCapture.release(clear = true)
         inputContext = InputContext.fromEditorInfo(attribute)
@@ -144,6 +160,7 @@ class IMEService :
     }
 
     override fun onDestroy() {
+        inlineFormatter.reset()
         clipboardManager?.stopListening()
         clipboardManager = null
         super.onDestroy()
@@ -216,7 +233,13 @@ class IMEService :
         ignoreCursorMove = true
     }
 
+    override fun onFinishInput() {
+        inlineFormatter.reset()
+        super.onFinishInput()
+    }
+
     override fun onWindowHidden() {
+        inlineFormatter.reset()
         PaletteSearchCapture.release(clear = true)
         currentKeyboardDefinition?.settings?.textProcessor?.handleFinishInput(this)
         super.onWindowHidden()

@@ -16,6 +16,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.dessalines.thumbkey.R
 import com.dessalines.thumbkey.emoji.EmojiShortcodePreferences
+import com.dessalines.thumbkey.inlineformat.InlineFormatterPreferences
+import com.dessalines.thumbkey.inlineformat.InlineTriggerRules
 import com.dessalines.thumbkey.inputcontext.ContextEnginePreferences
 import com.dessalines.thumbkey.ui.components.keyboard.KaomojiLibrary
 import com.dessalines.thumbkey.ui.components.keyboard.KaomojiPreferences
@@ -118,6 +122,10 @@ fun ContextEngineScreen() {
     var adaptToField by remember { mutableStateOf(initial.adaptToField) }
     var smartEnter by remember { mutableStateOf(initial.smartEnter) }
     var emojiShortcodes by remember { mutableStateOf(EmojiShortcodePreferences.enabled(context)) }
+    var emojiTrigger by remember { mutableStateOf(EmojiShortcodePreferences.trigger(context)) }
+    var formatTrigger by remember { mutableStateOf(InlineFormatterPreferences.trigger(context)) }
+    var inlineFormatter by remember { mutableStateOf(InlineFormatterPreferences.enabled(context)) }
+    var oneWord by remember { mutableStateOf(InlineFormatterPreferences.oneWord(context)) }
     var suppressSensitiveSuggestions by remember { mutableStateOf(initial.suppressSensitiveSuggestions) }
     var preserveStructuredTokens by remember { mutableStateOf(initial.preserveEmailAndUrlTokens) }
 
@@ -173,13 +181,42 @@ fun ContextEngineScreen() {
                         },
                     )
                     ContextSwitchRow(
-                        title = "Type :: to find emoji",
-                        summary = "Type :: and a name to find emoji. Tap to replace the query; dismiss to keep text.",
+                        title = "Inline emoji rail",
+                        summary = "Type $emojiTrigger and a name to find emoji. Tap to replace the query; dismiss to keep text.",
                         checked = emojiShortcodes,
                         onCheckedChange = {
                             emojiShortcodes = it
                             EmojiShortcodePreferences.setEnabled(context, it)
                         },
+                    )
+                    TriggerEditor("Emoji trigger", emojiTrigger, formatTrigger) {
+                        if (EmojiShortcodePreferences.setTrigger(context, it)) emojiTrigger = it
+                    }
+                    ContextSwitchRow(
+                        title = "Inline formatter rail",
+                        summary = "Type $formatTrigger to open, choose a Unicode style, then type. Type $formatTrigger again to close.",
+                        checked = inlineFormatter,
+                        onCheckedChange = {
+                            inlineFormatter = it
+                            InlineFormatterPreferences.setEnabled(context, it)
+                        },
+                    )
+                    TriggerEditor("Formatter trigger", formatTrigger, emojiTrigger) {
+                        if (InlineFormatterPreferences.setTrigger(context, it)) formatTrigger = it
+                    }
+                    ContextSwitchRow(
+                        title = "Format next word only",
+                        summary = "Exit the formatter at the first space or newline. Otherwise keep formatting until closed.",
+                        checked = oneWord,
+                        enabled = inlineFormatter,
+                        onCheckedChange = {
+                            oneWord = it
+                            InlineFormatterPreferences.setOneWord(context, it)
+                        },
+                    )
+                    Text(
+                        "Unicode styled letters look bold or italic in plain text, not native Markdown. Font, search, and accessibility support can vary. Both rails are disabled in password and private editors.",
+                        style = MaterialTheme.typography.bodySmall,
                     )
                     ContextSwitchRow(
                         title = "Smart Enter",
@@ -239,6 +276,30 @@ fun ContextEngineScreen() {
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun TriggerEditor(label: String, saved: String, other: String, onSave: (String) -> Unit) {
+    var draft by remember(saved) { mutableStateOf(saved) }
+    val valid = InlineTriggerRules.valid(draft, other)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        OutlinedTextField(
+            value = draft,
+            onValueChange = { if (it.length <= 4) draft = it },
+            label = { Text(label) },
+            singleLine = true,
+            isError = !valid,
+            supportingText = { Text(if (valid) "2–4 punctuation characters" else "Use 2–4 supported punctuation characters; triggers cannot overlap.") },
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(enabled = valid && draft != saved, onClick = { onSave(draft) }) {
+            Text("Save")
         }
     }
 }

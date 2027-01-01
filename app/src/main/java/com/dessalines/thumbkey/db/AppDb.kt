@@ -364,6 +364,31 @@ data class LayoutsUpdate(
     val keyboardLayouts: String,
 )
 
+/** Legacy tuning controls update one persisted field at a time. */
+enum class TuningField {
+    THEME,
+    THEME_COLOR,
+    POSITION,
+    POSITION_PADDING,
+    HIDE_LETTERS,
+    HIDE_SYMBOLS,
+    IGNORE_BOTTOM_PADDING,
+    SHOW_TOAST_ON_LAYOUT_SWITCH,
+    DISABLE_FULLSCREEN_EDITOR,
+    AUTO_SIZE_KEYS,
+    KEY_WIDTH,
+    NON_SQUARE_KEYS,
+    KEY_HEIGHT,
+    KEY_PADDING,
+    KEY_BORDER_WIDTH,
+    KEY_RADIUS,
+    PUSHUP_SIZE,
+    ANIMATION_SPEED,
+    ANIMATION_HELPER_SPEED,
+    VIBRATE_ON_TAP,
+    VIBRATE_ON_SLIDE,
+}
+
 data class LookAndFeelUpdate(
     val id: Int,
     @ColumnInfo(
@@ -543,6 +568,69 @@ interface AppSettingsDao {
     @Update(entity = AppSettings::class)
     fun updateLookAndFeel(lookAndFeel: LookAndFeelUpdate)
 
+    @Query("UPDATE AppSettings SET theme = :value WHERE id = 1")
+    fun setTuningTheme(value: Int)
+
+    @Query("UPDATE AppSettings SET theme_color = :value WHERE id = 1")
+    fun setTuningThemeColor(value: Int)
+
+    @Query("UPDATE AppSettings SET position = :value WHERE id = 1")
+    fun setTuningPosition(value: Int)
+
+    @Query("UPDATE AppSettings SET position_padding = :value WHERE id = 1")
+    fun setTuningPositionPadding(value: Int)
+
+    @Query("UPDATE AppSettings SET hide_letters = :value WHERE id = 1")
+    fun setTuningHideLetters(value: Int)
+
+    @Query("UPDATE AppSettings SET hide_symbols = :value WHERE id = 1")
+    fun setTuningHideSymbols(value: Int)
+
+    @Query("UPDATE AppSettings SET ignore_bottom_padding = :value WHERE id = 1")
+    fun setTuningIgnoreBottomPadding(value: Int)
+
+    @Query("UPDATE AppSettings SET show_toast_on_layout_switch = :value WHERE id = 1")
+    fun setTuningShowToastOnLayoutSwitch(value: Int)
+
+    @Query("UPDATE AppSettings SET disable_fullscreen_editor = :value WHERE id = 1")
+    fun setTuningDisableFullscreenEditor(value: Int)
+
+    @Query("UPDATE AppSettings SET auto_size_keys = :value WHERE id = 1")
+    fun setTuningAutoSizeKeys(value: Int)
+
+    @Query("UPDATE AppSettings SET key_width_v18 = :value WHERE id = 1")
+    fun setTuningKeyWidth(value: Int)
+
+    @Query("UPDATE AppSettings SET non_square_keys = :value WHERE id = 1")
+    fun setTuningNonSquareKeys(value: Int)
+
+    @Query("UPDATE AppSettings SET key_height_v18 = :value WHERE id = 1")
+    fun setTuningKeyHeight(value: Int)
+
+    @Query("UPDATE AppSettings SET key_padding = :value WHERE id = 1")
+    fun setTuningKeyPadding(value: Int)
+
+    @Query("UPDATE AppSettings SET key_border_width = :value WHERE id = 1")
+    fun setTuningKeyBorderWidth(value: Int)
+
+    @Query("UPDATE AppSettings SET key_radius = :value WHERE id = 1")
+    fun setTuningKeyRadius(value: Int)
+
+    @Query("UPDATE AppSettings SET pushup_size = :value WHERE id = 1")
+    fun setTuningPushupSize(value: Int)
+
+    @Query("UPDATE AppSettings SET animation_speed = :value WHERE id = 1")
+    fun setTuningAnimationSpeed(value: Int)
+
+    @Query("UPDATE AppSettings SET animation_helper_speed = :value WHERE id = 1")
+    fun setTuningAnimationHelperSpeed(value: Int)
+
+    @Query("UPDATE AppSettings SET vibrate_on_tap = :value WHERE id = 1")
+    fun setTuningVibrateOnTap(value: Int)
+
+    @Query("UPDATE AppSettings SET vibrate_on_slide = :value WHERE id = 1")
+    fun setTuningVibrateOnSlide(value: Int)
+
     @Update(entity = AppSettings::class)
     fun updateBehavior(behavior: BehaviorUpdate)
 
@@ -584,6 +672,33 @@ class AppSettingsRepository(
     @WorkerThread
     fun updateLookAndFeel(lookAndFeel: LookAndFeelUpdate) {
         appSettingsDao.updateLookAndFeel(lookAndFeel)
+    }
+
+    @WorkerThread
+    fun updateTuningField(field: TuningField, value: Int) {
+        when (field) {
+            TuningField.THEME -> appSettingsDao.setTuningTheme(value)
+            TuningField.THEME_COLOR -> appSettingsDao.setTuningThemeColor(value)
+            TuningField.POSITION -> appSettingsDao.setTuningPosition(value)
+            TuningField.POSITION_PADDING -> appSettingsDao.setTuningPositionPadding(value)
+            TuningField.HIDE_LETTERS -> appSettingsDao.setTuningHideLetters(value)
+            TuningField.HIDE_SYMBOLS -> appSettingsDao.setTuningHideSymbols(value)
+            TuningField.IGNORE_BOTTOM_PADDING -> appSettingsDao.setTuningIgnoreBottomPadding(value)
+            TuningField.SHOW_TOAST_ON_LAYOUT_SWITCH -> appSettingsDao.setTuningShowToastOnLayoutSwitch(value)
+            TuningField.DISABLE_FULLSCREEN_EDITOR -> appSettingsDao.setTuningDisableFullscreenEditor(value)
+            TuningField.AUTO_SIZE_KEYS -> appSettingsDao.setTuningAutoSizeKeys(value)
+            TuningField.KEY_WIDTH -> appSettingsDao.setTuningKeyWidth(value)
+            TuningField.NON_SQUARE_KEYS -> appSettingsDao.setTuningNonSquareKeys(value)
+            TuningField.KEY_HEIGHT -> appSettingsDao.setTuningKeyHeight(value)
+            TuningField.KEY_PADDING -> appSettingsDao.setTuningKeyPadding(value)
+            TuningField.KEY_BORDER_WIDTH -> appSettingsDao.setTuningKeyBorderWidth(value)
+            TuningField.KEY_RADIUS -> appSettingsDao.setTuningKeyRadius(value)
+            TuningField.PUSHUP_SIZE -> appSettingsDao.setTuningPushupSize(value)
+            TuningField.ANIMATION_SPEED -> appSettingsDao.setTuningAnimationSpeed(value)
+            TuningField.ANIMATION_HELPER_SPEED -> appSettingsDao.setTuningAnimationHelperSpeed(value)
+            TuningField.VIBRATE_ON_TAP -> appSettingsDao.setTuningVibrateOnTap(value)
+            TuningField.VIBRATE_ON_SLIDE -> appSettingsDao.setTuningVibrateOnSlide(value)
+        }
     }
 
     @WorkerThread
@@ -729,6 +844,11 @@ class AppSettingsViewModel(
     fun updateLookAndFeel(lookAndFeel: LookAndFeelUpdate) =
         viewModelScope.launch {
             repository.updateLookAndFeel(lookAndFeel)
+        }
+
+    fun updateTuningField(field: TuningField, value: Int) =
+        viewModelScope.launch {
+            repository.updateTuningField(field, value)
         }
 
     fun updateBehavior(behavior: BehaviorUpdate) =
