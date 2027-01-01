@@ -77,7 +77,7 @@ fun ThemeManagerScreen(navController: NavController) {
                 title = { Text("Keyboard tuning") },
                 summary = {
                     Text(
-                        "Size, position, base palette and feedback. For gradients, GIFs and surfaces, use Advanced theme editor above.",
+                        "Shortcuts to sizing, base palette, labels, timing and vibration. For gradients, GIFs and surfaces, use Advanced theme editor above.",
                     )
                 },
                 onClick = { navController.navigate("lookAndFeel") },
