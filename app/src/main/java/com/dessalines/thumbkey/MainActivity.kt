@@ -49,6 +49,7 @@ import com.dessalines.thumbkey.ui.components.settings.other.OtherSettingsScreen
 import com.dessalines.thumbkey.ui.components.settings.power.AdvancedPowerOptionsScreen
 import com.dessalines.thumbkey.ui.components.settings.usesGemSettingsTheme
 import com.dessalines.thumbkey.ui.components.setup.SetupScreen
+import com.dessalines.thumbkey.ui.components.tutorial.FirstFlightScreen
 import com.dessalines.thumbkey.ui.theme.ThumbkeyTheme
 import com.dessalines.thumbkey.utils.ANIMATION_SPEED
 import com.dessalines.thumbkey.utils.getImeNames
@@ -110,6 +111,7 @@ class MainActivity : AppCompatActivity() {
                     },
                 ) {
                     composable("setup") { SetupScreen(navController, thumbkeyEnabled, thumbkeySelected) }
+                    composable("firstFlight") { FirstFlightScreen(onExit = { if (!navController.popBackStack()) finish() }) }
                     gemSettingsDestination(
                         "settings",
                     ) { SettingsScreen(navController, appSettingsViewModel, thumbkeyEnabled, thumbkeySelected) }
