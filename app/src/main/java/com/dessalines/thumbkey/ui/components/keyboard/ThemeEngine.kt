@@ -484,12 +484,12 @@ object ThemeEngine {
             owned.actionGifs?.let { decodeGifEffects(ActionGifPreferences.encodeState(it)) }
             validateEffectSizes(owned) { ThemeAssetStore.assetFile(ThemeAssetStore.directory(context, temporaryId), it) }
             ZipOutputStream(output).use { zip ->
-                zip.putNextEntry(ZipEntry("theme.json"))
+                zip.putNextEntry(ZipEntry("theme.json").apply { time = 0L })
                 zip.write(manifestBytes)
                 zip.closeEntry()
                 refs.forEach { reference ->
                     val file = ThemeAssetStore.assetFile(ThemeAssetStore.directory(context, temporaryId), reference)
-                    zip.putNextEntry(ZipEntry(reference))
+                    zip.putNextEntry(ZipEntry(reference).apply { time = 0L })
                     file.inputStream().use { it.copyTo(zip) }
                     zip.closeEntry()
                 }
@@ -512,15 +512,24 @@ object ThemeEngine {
         mode: ThemeImportMode = ThemeImportMode.COMPLETE,
     ): Result<ThemeDocument> = importPackageInternal(context, input, intoLibrary = true, mode = mode)
 
+    internal fun restoreBackupTheme(
+        context: Context,
+        input: InputStream,
+        id: String,
+        validateOnly: Boolean,
+    ): ThemeDocument = importPackageInternal(context, input, intoLibrary = true, mode = ThemeImportMode.COMPLETE, backupId = id, validateOnly = validateOnly).getOrThrow()
+
     private fun importPackageInternal(
         context: Context,
         input: InputStream,
         intoLibrary: Boolean,
         mode: ThemeImportMode,
+        backupId: String? = null,
+        validateOnly: Boolean = false,
     ): Result<ThemeDocument> =
         runCatching {
             val staging = File(context.filesDir, "themes/.import-${UUID.randomUUID()}").apply { check(mkdirs()) }
-            val destinationId = if (intoLibrary) UUID.randomUUID().toString() else CUSTOM_THEME_ID
+            val destinationId = backupId ?: if (intoLibrary) UUID.randomUUID().toString() else CUSTOM_THEME_ID
             try {
                 var total = 0L
                 val seen = mutableSetOf<String>()
@@ -557,13 +566,17 @@ object ThemeEngine {
                 } else {
                     decode(raw).getOrThrow().also { validatePackageAssets(it, staging) }
                 }
+                if (backupId != null) {
+                    require(groups == null && imported.id == backupId && builtInThemes().none { it.id == backupId }) { "Theme ID does not match the backup" }
+                }
+                if (validateOnly) return@runCatching imported
                 // Selective layered imports combine validated incoming staging files with current
                 // app-owned live assets; their incoming references were already resolved safely.
                 store(context, imported, destinationId, if (groups == null) staging else null).also {
                     if (!intoLibrary) apply(context, it)
                 }
             } catch (error: Exception) {
-                if (intoLibrary) ThemeAssetStore.directory(context, destinationId).deleteRecursively()
+                if (intoLibrary && backupId == null) ThemeAssetStore.directory(context, destinationId).deleteRecursively()
                 throw error
             } finally {
                 staging.deleteRecursively()
