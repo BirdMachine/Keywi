@@ -119,6 +119,9 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                     gemSettingsDestination("lookAndFeel") { LookAndFeelScreen(navController, appSettingsViewModel) }
+                    com.dessalines.thumbkey.ui.components.settings.lookandfeel.KeyboardTuningPage.entries.forEach { page ->
+                        gemSettingsDestination(page.route) { LookAndFeelScreen(navController, appSettingsViewModel, page) }
+                    }
                     gemSettingsDestination("advancedBoards") {
                         com.dessalines.thumbkey.ui.components.settings.boards
                             .AdvancedBoardManagementScreen(navController)

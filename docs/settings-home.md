@@ -13,3 +13,35 @@ Shared pages remain shared in this pass. Keyboard tuning still includes sizing, 
 Regression coverage includes six-section navigation, legacy search aliases, multiword matching, search across sections, no-result recovery, query retention after Back, and setup when enabled but not selected. Existing Home/Power rendering coverage follows the new App & backups path. Physical-device and large-font review remain acceptance work.
 
 Keywi’s own handbook is the primary help destination. About retains the original Thumb-Key guide, project links and acknowledgments.
+
+## Second pass — separate tuning owners and frame capabilities
+
+The legacy `lookAndFeel` route is now a shortcut directory rather than one long
+mixed editor. Existing callers can still reach all the original controls. The
+six doors and Gem Studio chrome stay in place.
+
+- Appearance: Display & base palette; Labels & base key shape.
+- Layout & keys: Size & position (ME-Like sizing, gap, placement and offset).
+- Typing: Timing & editor.
+- Sound & vibration: Vibration, with the existing feedback-mode control reached
+  through its own Sound directory entry.
+
+Each of the 21 Room-backed controls writes exactly its own persisted column.
+The former broad update remains available for compatibility but the focused
+pages no longer use it. No preference keys, database schema, theme data, saved
+keyboard mappings, or existing route strings change. The same controls and
+ranges remain; name/theme editing continues through the existing guarded
+Advanced theme editor. Control legends continue using their own preference.
+
+`FacetCapability` describes the two live frame hosts, not an individual's active
+layout. ME-Like supports swipe mappings, layout choice, custom boards, Tool Deck,
+and geometry tuning. HK-Like has its own tap-based rows and desktop-control
+layer, with fixed measured sizing. It does not currently host the ME tool
+deck, swipe definitions or custom boards. Both have layers and tap actions.
+Do not require a specific direction or tool merely because its frame supports
+it: Flight School must additionally resolve the current layout, assignment,
+enabled options, and actual tool-page configuration. TD/Tondo layout names are
+not additional registered frames. No changes to the live IME in this slice.
+
+Validation: narrow-write Room regression, focused route/search regressions,
+and capability tests. Physical-device and accessibility review remain needed.

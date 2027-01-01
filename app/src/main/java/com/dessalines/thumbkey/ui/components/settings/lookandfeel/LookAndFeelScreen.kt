@@ -18,7 +18,6 @@ import androidx.compose.material.icons.outlined.Fullscreen
 import androidx.compose.material.icons.outlined.HideImage
 import androidx.compose.material.icons.outlined.LinearScale
 import androidx.compose.material.icons.outlined.Mail
-import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Padding
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.RoundedCorner
@@ -44,13 +43,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.dessalines.thumbkey.R
 import com.dessalines.thumbkey.db.AppSettingsViewModel
 import com.dessalines.thumbkey.db.DEFAULT_ANIMATION_HELPER_SPEED
 import com.dessalines.thumbkey.db.DEFAULT_ANIMATION_SPEED
 import com.dessalines.thumbkey.db.DEFAULT_AUTO_SIZE_KEYS
-import com.dessalines.thumbkey.db.DEFAULT_BACKDROP_ENABLED
 import com.dessalines.thumbkey.db.DEFAULT_DISABLE_FULLSCREEN_EDITOR
 import com.dessalines.thumbkey.db.DEFAULT_HIDE_LETTERS
 import com.dessalines.thumbkey.db.DEFAULT_HIDE_SYMBOLS
@@ -65,16 +64,20 @@ import com.dessalines.thumbkey.db.DEFAULT_POSITION
 import com.dessalines.thumbkey.db.DEFAULT_POSITION_PADDING
 import com.dessalines.thumbkey.db.DEFAULT_PUSHUP_SIZE
 import com.dessalines.thumbkey.db.DEFAULT_SHOW_TOAST_ON_LAYOUT_SWITCH
-import com.dessalines.thumbkey.db.DEFAULT_SOUND_ON_TAP
 import com.dessalines.thumbkey.db.DEFAULT_THEME
 import com.dessalines.thumbkey.db.DEFAULT_THEME_COLOR
 import com.dessalines.thumbkey.db.DEFAULT_VIBRATE_ON_SLIDE
 import com.dessalines.thumbkey.db.DEFAULT_VIBRATE_ON_TAP
-import com.dessalines.thumbkey.db.LookAndFeelUpdate
+import com.dessalines.thumbkey.db.TuningField
 import com.dessalines.thumbkey.ui.components.common.TestOutTextField
 import com.dessalines.thumbkey.ui.components.keyboard.ControlLegendPreferences
+import com.dessalines.thumbkey.ui.components.keyboard.FacetCapability
+import com.dessalines.thumbkey.ui.components.keyboard.GemCutPreferences
+import com.dessalines.thumbkey.ui.components.keyboard.KeywiFacets
 import com.dessalines.thumbkey.ui.components.keyboard.rememberControlLegendsEnabled
 import com.dessalines.thumbkey.ui.components.settings.about.SettingsDivider
+import com.dessalines.thumbkey.ui.components.settings.GemNavigationPreference
+import com.dessalines.thumbkey.ui.components.settings.SettingsSection
 import com.dessalines.thumbkey.ui.components.settings.gemPreferenceModifier
 import com.dessalines.thumbkey.utils.KeyboardPosition
 import com.dessalines.thumbkey.utils.TAG
@@ -89,89 +92,65 @@ import me.zhanghai.compose.preference.SliderPreference
 import me.zhanghai.compose.preference.SwitchPreference
 import com.dessalines.thumbkey.ui.components.settings.GemSettingsTopAppBar as SimpleTopAppBar
 
+enum class KeyboardTuningPage(val route: String, val title: Int, val summary: Int) {
+    DISPLAY("tuningDisplay", R.string.settings_entry_display, R.string.settings_entry_display_summary),
+    SIZE("tuningSize", R.string.settings_entry_tuning, R.string.settings_entry_tuning_summary),
+    LABELS("tuningLabels", R.string.settings_entry_labels, R.string.settings_entry_labels_summary),
+    MOTION("tuningMotion", R.string.settings_entry_motion, R.string.settings_entry_motion_summary),
+    VIBRATION("tuningVibration", R.string.settings_entry_vibration, R.string.settings_entry_vibration_summary),
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LookAndFeelScreen(
     navController: NavController,
     appSettingsViewModel: AppSettingsViewModel,
+    page: KeyboardTuningPage? = null,
 ) {
     Log.d(TAG, "Got to lookAndFeel activity")
 
     val resources = LocalResources.current
     val settings by appSettingsViewModel.appSettings.observeAsState()
-    var themeState = ThemeMode.entries[settings?.theme ?: DEFAULT_THEME]
-    var themeColorState = ThemeColor.entries[settings?.themeColor ?: DEFAULT_THEME_COLOR]
-    var autoSizeKeysState = (settings?.autoSizeKeys ?: DEFAULT_AUTO_SIZE_KEYS).toBool()
-    var nonSquareKeysState = (settings?.nonSquareKeys ?: DEFAULT_NON_SQUARE_KEYS).toBool()
-    var keyHeightState = (settings?.keyHeight ?: DEFAULT_KEY_HEIGHT).toFloat()
-    var keyHeightSliderState by remember { mutableFloatStateOf(keyHeightState) }
-    var keyWidthState = (settings?.keyWidth ?: DEFAULT_KEY_WIDTH).toFloat()
-    var keyWidthSliderState by remember { mutableFloatStateOf(keyWidthState) }
+    val themeState = ThemeMode.entries[settings?.theme ?: DEFAULT_THEME]
+    val themeColorState = ThemeColor.entries[settings?.themeColor ?: DEFAULT_THEME_COLOR]
+    val autoSizeKeysState = (settings?.autoSizeKeys ?: DEFAULT_AUTO_SIZE_KEYS).toBool()
+    val nonSquareKeysState = (settings?.nonSquareKeys ?: DEFAULT_NON_SQUARE_KEYS).toBool()
+    val keyHeightState = (settings?.keyHeight ?: DEFAULT_KEY_HEIGHT).toFloat()
+    var keyHeightSliderState by remember(keyHeightState) { mutableFloatStateOf(keyHeightState) }
+    val keyWidthState = (settings?.keyWidth ?: DEFAULT_KEY_WIDTH).toFloat()
+    var keyWidthSliderState by remember(keyWidthState) { mutableFloatStateOf(keyWidthState) }
 
-    var pushupSizeState = (settings?.pushupSize ?: DEFAULT_PUSHUP_SIZE).toFloat()
-    var pushupSizeSliderState by remember { mutableFloatStateOf(pushupSizeState) }
+    val pushupSizeState = (settings?.pushupSize ?: DEFAULT_PUSHUP_SIZE).toFloat()
+    var pushupSizeSliderState by remember(pushupSizeState) { mutableFloatStateOf(pushupSizeState) }
 
-    var animationSpeedState = (settings?.animationSpeed ?: DEFAULT_ANIMATION_SPEED).toFloat()
-    var animationSpeedSliderState by remember { mutableFloatStateOf(animationSpeedState) }
+    val animationSpeedState = (settings?.animationSpeed ?: DEFAULT_ANIMATION_SPEED).toFloat()
+    var animationSpeedSliderState by remember(animationSpeedState) { mutableFloatStateOf(animationSpeedState) }
 
-    var animationHelperSpeedState = (settings?.animationHelperSpeed ?: DEFAULT_ANIMATION_HELPER_SPEED).toFloat()
-    var animationHelperSpeedSliderState by remember { mutableFloatStateOf(animationHelperSpeedState) }
+    val animationHelperSpeedState = (settings?.animationHelperSpeed ?: DEFAULT_ANIMATION_HELPER_SPEED).toFloat()
+    var animationHelperSpeedSliderState by remember(animationHelperSpeedState) { mutableFloatStateOf(animationHelperSpeedState) }
 
-    var keyPaddingState = (settings?.keyPadding ?: DEFAULT_KEY_PADDING).toFloat()
-    var keyPaddingSliderState by remember { mutableFloatStateOf(keyPaddingState) }
+    val keyPaddingState = (settings?.keyPadding ?: DEFAULT_KEY_PADDING).toFloat()
+    var keyPaddingSliderState by remember(keyPaddingState) { mutableFloatStateOf(keyPaddingState) }
 
-    var keyBorderWidthState = (settings?.keyBorderWidth ?: DEFAULT_KEY_BORDER_WIDTH).toFloat()
-    var keyBorderWidthSliderState by remember { mutableFloatStateOf(keyBorderWidthState) }
+    val keyBorderWidthState = (settings?.keyBorderWidth ?: DEFAULT_KEY_BORDER_WIDTH).toFloat()
+    var keyBorderWidthSliderState by remember(keyBorderWidthState) { mutableFloatStateOf(keyBorderWidthState) }
 
-    var keyRadiusState = (settings?.keyRadius ?: DEFAULT_KEY_RADIUS).toFloat()
-    var keyRadiusSliderState by remember { mutableFloatStateOf(keyRadiusState) }
+    val keyRadiusState = (settings?.keyRadius ?: DEFAULT_KEY_RADIUS).toFloat()
+    var keyRadiusSliderState by remember(keyRadiusState) { mutableFloatStateOf(keyRadiusState) }
 
-    var positionState = KeyboardPosition.entries[settings?.position ?: DEFAULT_POSITION]
+    val positionState = KeyboardPosition.entries[settings?.position ?: DEFAULT_POSITION]
 
-    var positionPaddingState = (settings?.positionPadding ?: DEFAULT_POSITION_PADDING).toFloat()
-    var positionPaddingSliderState by remember { mutableFloatStateOf(positionPaddingState) }
+    val positionPaddingState = (settings?.positionPadding ?: DEFAULT_POSITION_PADDING).toFloat()
+    var positionPaddingSliderState by remember(positionPaddingState) { mutableFloatStateOf(positionPaddingState) }
 
-    var vibrateOnTapState = (settings?.vibrateOnTap ?: DEFAULT_VIBRATE_ON_TAP).toBool()
-    var vibrateOnSlideState = (settings?.vibrateOnSlide ?: DEFAULT_VIBRATE_ON_SLIDE).toBool()
-    var hideLettersState = (settings?.hideLetters ?: DEFAULT_HIDE_LETTERS).toBool()
-    var hideSymbolsState = (settings?.hideSymbols ?: DEFAULT_HIDE_SYMBOLS).toBool()
-    var ignoreBottomPaddingState = (settings?.ignoreBottomPadding ?: DEFAULT_IGNORE_BOTTOM_PADDING).toBool()
-    var showToastOnLayoutSwitchState = (settings?.showToastOnLayoutSwitch ?: DEFAULT_SHOW_TOAST_ON_LAYOUT_SWITCH).toBool()
+    val vibrateOnTapState = (settings?.vibrateOnTap ?: DEFAULT_VIBRATE_ON_TAP).toBool()
+    val vibrateOnSlideState = (settings?.vibrateOnSlide ?: DEFAULT_VIBRATE_ON_SLIDE).toBool()
+    val hideLettersState = (settings?.hideLetters ?: DEFAULT_HIDE_LETTERS).toBool()
+    val hideSymbolsState = (settings?.hideSymbols ?: DEFAULT_HIDE_SYMBOLS).toBool()
+    val ignoreBottomPaddingState = (settings?.ignoreBottomPadding ?: DEFAULT_IGNORE_BOTTOM_PADDING).toBool()
+    val showToastOnLayoutSwitchState = (settings?.showToastOnLayoutSwitch ?: DEFAULT_SHOW_TOAST_ON_LAYOUT_SWITCH).toBool()
 
-    val backdropEnabledState = (settings?.backdropEnabled ?: DEFAULT_BACKDROP_ENABLED).toBool()
-
-    var disableFullscreenEditorState = (settings?.disableFullscreenEditor ?: DEFAULT_DISABLE_FULLSCREEN_EDITOR).toBool()
-
-    fun updateLookAndFeel() {
-        appSettingsViewModel.updateLookAndFeel(
-            LookAndFeelUpdate(
-                id = 1,
-                pushupSize = pushupSizeState.toInt(),
-                animationSpeed = animationSpeedState.toInt(),
-                animationHelperSpeed = animationHelperSpeedState.toInt(),
-                position = positionState.ordinal,
-                positionPadding = positionPaddingState.toInt(),
-                vibrateOnTap = vibrateOnTapState.toInt(),
-                vibrateOnSlide = vibrateOnSlideState.toInt(),
-                soundOnTap = settings?.soundOnTap ?: DEFAULT_SOUND_ON_TAP,
-                hideLetters = hideLettersState.toInt(),
-                hideSymbols = hideSymbolsState.toInt(),
-                ignoreBottomPadding = ignoreBottomPaddingState.toInt(),
-                theme = themeState.ordinal,
-                themeColor = themeColorState.ordinal,
-                backdropEnabled = backdropEnabledState.toInt(),
-                keyPadding = keyPaddingState.toInt(),
-                keyBorderWidth = keyBorderWidthState.toInt(),
-                keyRadius = keyRadiusState.toInt(),
-                autoSizeKeys = autoSizeKeysState.toInt(),
-                nonSquareKeys = nonSquareKeysState.toInt(),
-                keyWidth = keyWidthState.toInt(),
-                keyHeight = keyHeightState.toInt(),
-                showToastOnLayoutSwitch = showToastOnLayoutSwitchState.toInt(),
-                disableFullscreenEditor = disableFullscreenEditorState.toInt(),
-            ),
-        )
-    }
+    val disableFullscreenEditorState = (settings?.disableFullscreenEditor ?: DEFAULT_DISABLE_FULLSCREEN_EDITOR).toBool()
 
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -181,7 +160,10 @@ fun LookAndFeelScreen(
         containerColor = com.dessalines.thumbkey.ui.components.settings.gemSettingsScaffoldColor(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            SimpleTopAppBar(text = "Keyboard tuning", navController = navController)
+            SimpleTopAppBar(
+                text = if (page == null) stringResource(R.string.settings_tuning_hub) else stringResource(page.title),
+                navController = navController,
+            )
         },
         content = { padding ->
             Column(
@@ -192,491 +174,503 @@ fun LookAndFeelScreen(
                         .background(color = com.dessalines.thumbkey.ui.components.settings.gemSettingsScaffoldColor())
                         .imePadding(),
             ) {
-                AdvancedThemeEditorEntry(navController)
-                ProvidePreferenceTheme {
-                    ListPreference(
-                        modifier = gemPreferenceModifier(),
-                        type = ListPreferenceType.DROPDOWN_MENU,
-                        value = themeState,
-                        onValueChange = {
-                            themeState = it
-                            updateLookAndFeel()
-                        },
-                        values = ThemeMode.entries,
-                        valueToText = {
-                            AnnotatedString(resources.getString(it.resId))
-                        },
-                        title = {
-                            Text("Display mode")
-                        },
-                        summary = {
-                            Text(stringResource(themeState.resId))
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Outlined.Palette,
-                                contentDescription = null,
-                            )
-                        },
-                    )
-
-                    ListPreference(
-                        modifier = gemPreferenceModifier(),
-                        type = ListPreferenceType.DROPDOWN_MENU,
-                        value = themeColorState,
-                        onValueChange = {
-                            themeColorState = it
-                            updateLookAndFeel()
-                        },
-                        values = ThemeColor.entries,
-                        valueToText = {
-                            AnnotatedString(resources.getString(it.resId))
-                        },
-                        title = {
-                            Text("Base keyboard palette")
-                        },
-                        summary = {
-                            Text(stringResource(themeColorState.resId))
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Outlined.Colorize,
-                                contentDescription = null,
-                            )
-                        },
-                    )
-
-                    ListPreference(
-                        modifier = gemPreferenceModifier(),
-                        type = ListPreferenceType.DROPDOWN_MENU,
-                        value = positionState,
-                        onValueChange = {
-                            positionState = it
-                            updateLookAndFeel()
-                        },
-                        values = KeyboardPosition.entries,
-                        valueToText = {
-                            AnnotatedString(resources.getString(it.resId))
-                        },
-                        summary = {
-                            Text(stringResource(positionState.resId))
-                        },
-                        title = {
-                            Text(stringResource(R.string.position))
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Outlined.LinearScale,
-                                contentDescription = null,
-                            )
-                        },
-                    )
-
-                    SliderPreference(
-                        modifier = gemPreferenceModifier(),
-                        value = positionPaddingState,
-                        sliderValue = positionPaddingSliderState,
-                        onValueChange = {
-                            positionPaddingState = it
-                            updateLookAndFeel()
-                        },
-                        onSliderValueChange = {
-                            positionPaddingSliderState = it
-                        },
-                        valueRange = -200f..200f,
-                        title = {
-                            val positionPaddingStr =
-                                stringResource(
-                                    R.string.position_padding,
-                                    positionPaddingSliderState.toInt().toString(),
-                                )
-                            Text(positionPaddingStr)
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Outlined.LinearScale,
-                                contentDescription = null,
-                            )
-                        },
-                    )
-
-                    SwitchPreference(
-                        modifier = gemPreferenceModifier(),
-                        value = hideLettersState,
-                        onValueChange = {
-                            hideLettersState = it
-                            updateLookAndFeel()
-                        },
-                        title = {
-                            Text(stringResource(R.string.hide_letters))
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Outlined.HideImage,
-                                contentDescription = null,
-                            )
-                        },
-                    )
-
-                    SwitchPreference(
-                        modifier = gemPreferenceModifier(),
-                        value = hideSymbolsState,
-                        onValueChange = {
-                            hideSymbolsState = it
-                            updateLookAndFeel()
-                        },
-                        title = {
-                            Text(stringResource(R.string.hide_symbols))
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Outlined.HideImage,
-                                contentDescription = null,
-                            )
-                        },
-                    )
-
-                    val legendContext = LocalContext.current
-                    val showControlLegends = rememberControlLegendsEnabled()
-                    SwitchPreference(
-                        modifier = gemPreferenceModifier(),
-                        value = showControlLegends,
-                        onValueChange = { ControlLegendPreferences.setEnabled(legendContext, it) },
-                        title = { Text(stringResource(R.string.show_control_legends)) },
-                        summary = { Text(stringResource(R.string.show_control_legends_description)) },
-                        icon = { Icon(Icons.Outlined.Visibility, contentDescription = null) },
-                    )
-
-                    SwitchPreference(
-                        modifier = gemPreferenceModifier(),
-                        value = ignoreBottomPaddingState,
-                        onValueChange = {
-                            ignoreBottomPaddingState = it
-                            updateLookAndFeel()
-                        },
-                        title = {
-                            Text(stringResource(R.string.ignore_bottom_padding))
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Outlined.BorderBottom,
-                                contentDescription = null,
-                            )
-                        },
-                    )
-
-                    SwitchPreference(
-                        modifier = gemPreferenceModifier(),
-                        value = showToastOnLayoutSwitchState,
-                        onValueChange = {
-                            showToastOnLayoutSwitchState = it
-                            updateLookAndFeel()
-                        },
-                        title = {
-                            Text(stringResource(R.string.show_toast_on_layout_switch))
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Outlined.Mail,
-                                contentDescription = null,
-                            )
-                        },
-                    )
-                    SwitchPreference(
-                        modifier = gemPreferenceModifier(),
-                        value = disableFullscreenEditorState,
-                        onValueChange = {
-                            disableFullscreenEditorState = it
-                            updateLookAndFeel()
-                        },
-                        title = {
-                            Text(stringResource(R.string.disable_fullscreen_editor))
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Outlined.WebAssetOff,
-                                contentDescription = null,
-                            )
-                        },
-                    )
-
-                    SwitchPreference(
-                        modifier = gemPreferenceModifier(),
-                        value = autoSizeKeysState,
-                        onValueChange = {
-                            autoSizeKeysState = it
-                            updateLookAndFeel()
-                        },
-                        title = {
-                            Text(stringResource(R.string.auto_size_keys))
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Outlined.Fullscreen,
-                                contentDescription = null,
-                            )
-                        },
-                    )
-
-                    if (!autoSizeKeysState) {
-                        SliderPreference(
-                            modifier = gemPreferenceModifier(),
-                            value = keyWidthState,
-                            sliderValue = keyWidthSliderState,
-                            onValueChange = {
-                                keyWidthState = it
-                                updateLookAndFeel()
-                            },
-                            onSliderValueChange = {
-                                keyWidthSliderState = it
-                            },
-                            valueRange = 10f..200f,
-                            title = {
-                                val keyHeightStr =
-                                    stringResource(
-                                        if (nonSquareKeysState) R.string.key_width else R.string.key_size,
-                                        keyWidthSliderState.toInt().toString(),
-                                    )
-                                Text(keyHeightStr)
-                            },
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Outlined.FormatSize,
-                                    contentDescription = null,
-                                )
-                            },
+                if (page == null) {
+                    KeyboardTuningPage.entries.forEach { destination ->
+                        GemNavigationPreference(
+                            title = { Text(stringResource(destination.title)) },
+                            summary = { Text(stringResource(destination.summary)) },
+                            onClick = { navController.navigate(destination.route) },
                         )
                     }
-
-                    SwitchPreference(
-                        modifier = gemPreferenceModifier(),
-                        value = nonSquareKeysState,
-                        onValueChange = {
-                            nonSquareKeysState = it
-                            updateLookAndFeel()
-                        },
-                        title = {
-                            Text(stringResource(R.string.key_non_square))
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Outlined.Crop75,
-                                contentDescription = null,
-                            )
-                        },
-                    )
-
-                    if (nonSquareKeysState) {
-                        SliderPreference(
-                            modifier = gemPreferenceModifier(),
-                            value = keyHeightState,
-                            sliderValue = keyHeightSliderState,
-                            onValueChange = {
-                                keyHeightState = it
-                                updateLookAndFeel()
-                            },
-                            onSliderValueChange = {
-                                keyHeightSliderState = it
-                            },
-                            valueRange = 10f..200f,
-                            title = {
-                                val keyHeightStr =
-                                    stringResource(
-                                        R.string.key_height,
-                                        keyHeightSliderState.toInt().toString(),
-                                    )
-                                Text(keyHeightStr)
-                            },
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Outlined.Crop75,
-                                    contentDescription = null,
+                    AdvancedThemeEditorEntry(navController)
+                } else {
+                    ProvidePreferenceTheme {
+                        when (page) {
+                            KeyboardTuningPage.DISPLAY -> {
+                                ListPreference(
+                                    modifier = gemPreferenceModifier(),
+                                    type = ListPreferenceType.DROPDOWN_MENU,
+                                    value = themeState,
+                                    onValueChange = {
+                                        appSettingsViewModel.updateTuningField(TuningField.THEME, it.ordinal)
+                                    },
+                                    values = ThemeMode.entries,
+                                    valueToText = {
+                                        AnnotatedString(resources.getString(it.resId))
+                                    },
+                                    title = {
+                                        Text("Display mode")
+                                    },
+                                    summary = {
+                                        Text(stringResource(themeState.resId))
+                                    },
+                                    icon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Palette,
+                                            contentDescription = null,
+                                        )
+                                    },
                                 )
-                            },
-                        )
-                    }
 
-                    SliderPreference(
-                        modifier = gemPreferenceModifier(),
-                        value = keyPaddingState,
-                        sliderValue = keyPaddingSliderState,
-                        onValueChange = {
-                            keyPaddingState = it
-                            updateLookAndFeel()
-                        },
-                        onSliderValueChange = { keyPaddingSliderState = it },
-                        valueRange = 0f..10f,
-                        title = {
-                            val keyPaddingStr = stringResource(R.string.key_padding, keyPaddingSliderState.toInt().toString())
-                            Text(keyPaddingStr)
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Outlined.Padding,
-                                contentDescription = null,
-                            )
-                        },
-                    )
-                    SliderPreference(
-                        modifier = gemPreferenceModifier(),
-                        value = keyBorderWidthState,
-                        sliderValue = keyBorderWidthSliderState,
-                        onValueChange = {
-                            keyBorderWidthState = it
-                            updateLookAndFeel()
-                        },
-                        onSliderValueChange = { keyBorderWidthSliderState = it },
-                        valueRange = 0f..50f,
-                        title = {
-                            val keyBorderWidthStr = stringResource(R.string.key_border_width, keyBorderWidthSliderState.toInt().toString())
-                            Text(keyBorderWidthStr)
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Outlined.BorderOuter,
-                                contentDescription = null,
-                            )
-                        },
-                    )
-                    SliderPreference(
-                        modifier = gemPreferenceModifier(),
-                        value = keyRadiusState,
-                        sliderValue = keyRadiusSliderState,
-                        onValueChange = {
-                            keyRadiusState = it
-                            updateLookAndFeel()
-                        },
-                        onSliderValueChange = { keyRadiusSliderState = it },
-                        valueRange = 0f..100f,
-                        title = {
-                            val keyRadiusStr = stringResource(R.string.key_radius, keyRadiusSliderState.toInt().toString())
-                            Text(keyRadiusStr)
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Outlined.RoundedCorner,
-                                contentDescription = null,
-                            )
-                        },
-                    )
-                    SliderPreference(
-                        modifier = gemPreferenceModifier(),
-                        value = pushupSizeState,
-                        sliderValue = pushupSizeSliderState,
-                        onValueChange = {
-                            pushupSizeState = it
-                            updateLookAndFeel()
-                        },
-                        onSliderValueChange = { pushupSizeSliderState = it },
-                        valueRange = 0f..250f,
-                        title = {
-                            val bottomOffsetStr = stringResource(R.string.bottom_offset, pushupSizeSliderState.toInt().toString())
-                            Text(bottomOffsetStr)
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Outlined.VerticalAlignTop,
-                                contentDescription = null,
-                            )
-                        },
-                    )
-                    SliderPreference(
-                        modifier = gemPreferenceModifier(),
-                        value = animationSpeedState,
-                        sliderValue = animationSpeedSliderState,
-                        onValueChange = {
-                            animationSpeedState = it
-                            updateLookAndFeel()
-                        },
-                        onSliderValueChange = { animationSpeedSliderState = it },
-                        valueRange = 0f..500f,
-                        title = {
-                            val animationSpeedStr = stringResource(R.string.animation_speed, animationSpeedSliderState.toInt().toString())
-                            Text(animationSpeedStr)
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Outlined.Animation,
-                                contentDescription = null,
-                            )
-                        },
-                    )
-                    SliderPreference(
-                        modifier = gemPreferenceModifier(),
-                        value = animationHelperSpeedState,
-                        sliderValue = animationHelperSpeedSliderState,
-                        onValueChange = {
-                            animationHelperSpeedState = it
-                            updateLookAndFeel()
-                        },
-                        onSliderValueChange = { animationHelperSpeedSliderState = it },
-                        valueRange = 0f..500f,
-                        title = {
-                            val animationHelperSpeedStr =
-                                stringResource(
-                                    R.string.animation_helper_speed,
-                                    animationHelperSpeedSliderState
-                                        .toInt()
-                                        .toString(),
+                                ListPreference(
+                                    modifier = gemPreferenceModifier(),
+                                    type = ListPreferenceType.DROPDOWN_MENU,
+                                    value = themeColorState,
+                                    onValueChange = {
+                                        appSettingsViewModel.updateTuningField(TuningField.THEME_COLOR, it.ordinal)
+                                    },
+                                    values = ThemeColor.entries,
+                                    valueToText = {
+                                        AnnotatedString(resources.getString(it.resId))
+                                    },
+                                    title = {
+                                        Text("Base keyboard palette")
+                                    },
+                                    summary = {
+                                        Text(stringResource(themeColorState.resId))
+                                    },
+                                    icon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Colorize,
+                                            contentDescription = null,
+                                        )
+                                    },
                                 )
-                            Text(animationHelperSpeedStr)
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Outlined.Visibility,
-                                contentDescription = null,
-                            )
-                        },
-                    )
-                    SettingsDivider()
-                    SwitchPreference(
-                        modifier = gemPreferenceModifier(),
-                        value = vibrateOnTapState,
-                        onValueChange = {
-                            vibrateOnTapState = it
-                            updateLookAndFeel()
-                        },
-                        title = {
-                            Text(stringResource(R.string.vibrate_on_tap))
-                        },
-                        summary = {
-                            Text(stringResource(R.string.vibrate_warning))
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Outlined.Vibration,
-                                contentDescription = null,
-                            )
-                        },
-                    )
-                    SwitchPreference(
-                        modifier = gemPreferenceModifier(),
-                        enabled = settings?.slideEnabled?.toBool() == true,
-                        value = vibrateOnSlideState,
-                        onValueChange = {
-                            vibrateOnSlideState = it
-                            updateLookAndFeel()
-                        },
-                        title = {
-                            Text(stringResource(R.string.vibrate_on_slide))
-                        },
-                        summary = {
-                            if (settings?.slideEnabled?.toBool() == true) {
-                                Text(stringResource(R.string.vibrate_slide_note))
-                            } else {
-                                Text(stringResource(R.string.vibrate_slide_warning))
+
                             }
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Outlined.LinearScale,
-                                contentDescription = null,
-                            )
-                        },
-                    )
-                    com.dessalines.thumbkey.effects.FeedbackModeControl()
-                    SettingsDivider()
-                    TestOutTextField()
+                            KeyboardTuningPage.SIZE -> {
+                                val facet = KeywiFacets.spec(GemCutPreferences.load(LocalContext.current))
+                                if (!facet.supports(FacetCapability.SIZE_AND_POSITION)) {
+                                    Text(
+                                        stringResource(R.string.settings_tuning_fixed_frame),
+                                        modifier = Modifier.padding(16.dp),
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
+                                ListPreference(
+                                    modifier = gemPreferenceModifier(),
+                                    type = ListPreferenceType.DROPDOWN_MENU,
+                                    value = positionState,
+                                    onValueChange = {
+                                        appSettingsViewModel.updateTuningField(TuningField.POSITION, it.ordinal)
+                                    },
+                                    values = KeyboardPosition.entries,
+                                    valueToText = {
+                                        AnnotatedString(resources.getString(it.resId))
+                                    },
+                                    summary = {
+                                        Text(stringResource(positionState.resId))
+                                    },
+                                    title = {
+                                        Text(stringResource(R.string.position))
+                                    },
+                                    icon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.LinearScale,
+                                            contentDescription = null,
+                                        )
+                                    },
+                                )
+
+                                SliderPreference(
+                                    modifier = gemPreferenceModifier(),
+                                    value = positionPaddingState,
+                                    sliderValue = positionPaddingSliderState,
+                                    onValueChange = {
+                                        appSettingsViewModel.updateTuningField(TuningField.POSITION_PADDING, it.toInt())
+                                    },
+                                    onSliderValueChange = {
+                                        positionPaddingSliderState = it
+                                    },
+                                    valueRange = -200f..200f,
+                                    title = {
+                                        val positionPaddingStr =
+                                            stringResource(
+                                                R.string.position_padding,
+                                                positionPaddingSliderState.toInt().toString(),
+                                            )
+                                        Text(positionPaddingStr)
+                                    },
+                                    icon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.LinearScale,
+                                            contentDescription = null,
+                                        )
+                                    },
+                                )
+
+                                SwitchPreference(
+                                    modifier = gemPreferenceModifier(),
+                                    value = ignoreBottomPaddingState,
+                                    onValueChange = {
+                                        appSettingsViewModel.updateTuningField(TuningField.IGNORE_BOTTOM_PADDING, it.toInt())
+                                    },
+                                    title = {
+                                        Text(stringResource(R.string.ignore_bottom_padding))
+                                    },
+                                    icon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.BorderBottom,
+                                            contentDescription = null,
+                                        )
+                                    },
+                                )
+
+                                SwitchPreference(
+                                    modifier = gemPreferenceModifier(),
+                                    value = autoSizeKeysState,
+                                    onValueChange = {
+                                        appSettingsViewModel.updateTuningField(TuningField.AUTO_SIZE_KEYS, it.toInt())
+                                    },
+                                    title = {
+                                        Text(stringResource(R.string.auto_size_keys))
+                                    },
+                                    icon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Fullscreen,
+                                            contentDescription = null,
+                                        )
+                                    },
+                                )
+
+                                if (!autoSizeKeysState) {
+                                    SliderPreference(
+                                        modifier = gemPreferenceModifier(),
+                                        value = keyWidthState,
+                                        sliderValue = keyWidthSliderState,
+                                        onValueChange = {
+                                            appSettingsViewModel.updateTuningField(TuningField.KEY_WIDTH, it.toInt())
+                                        },
+                                        onSliderValueChange = {
+                                            keyWidthSliderState = it
+                                        },
+                                        valueRange = 10f..200f,
+                                        title = {
+                                            val keyHeightStr =
+                                                stringResource(
+                                                    if (nonSquareKeysState) R.string.key_width else R.string.key_size,
+                                                    keyWidthSliderState.toInt().toString(),
+                                                )
+                                            Text(keyHeightStr)
+                                        },
+                                        icon = {
+                                            Icon(
+                                                imageVector = Icons.Outlined.FormatSize,
+                                                contentDescription = null,
+                                            )
+                                        },
+                                    )
+                                }
+
+                                SwitchPreference(
+                                    modifier = gemPreferenceModifier(),
+                                    value = nonSquareKeysState,
+                                    onValueChange = {
+                                        appSettingsViewModel.updateTuningField(TuningField.NON_SQUARE_KEYS, it.toInt())
+                                    },
+                                    title = {
+                                        Text(stringResource(R.string.key_non_square))
+                                    },
+                                    icon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Crop75,
+                                            contentDescription = null,
+                                        )
+                                    },
+                                )
+
+                                if (nonSquareKeysState) {
+                                    SliderPreference(
+                                        modifier = gemPreferenceModifier(),
+                                        value = keyHeightState,
+                                        sliderValue = keyHeightSliderState,
+                                        onValueChange = {
+                                            appSettingsViewModel.updateTuningField(TuningField.KEY_HEIGHT, it.toInt())
+                                        },
+                                        onSliderValueChange = {
+                                            keyHeightSliderState = it
+                                        },
+                                        valueRange = 10f..200f,
+                                        title = {
+                                            val keyHeightStr =
+                                                stringResource(
+                                                    R.string.key_height,
+                                                    keyHeightSliderState.toInt().toString(),
+                                                )
+                                            Text(keyHeightStr)
+                                        },
+                                        icon = {
+                                            Icon(
+                                                imageVector = Icons.Outlined.Crop75,
+                                                contentDescription = null,
+                                            )
+                                        },
+                                    )
+                                }
+
+                                SliderPreference(
+                                    modifier = gemPreferenceModifier(),
+                                    value = keyPaddingState,
+                                    sliderValue = keyPaddingSliderState,
+                                    onValueChange = {
+                                        appSettingsViewModel.updateTuningField(TuningField.KEY_PADDING, it.toInt())
+                                    },
+                                    onSliderValueChange = { keyPaddingSliderState = it },
+                                    valueRange = 0f..10f,
+                                    title = {
+                                        val keyPaddingStr = stringResource(R.string.key_padding, keyPaddingSliderState.toInt().toString())
+                                        Text(keyPaddingStr)
+                                    },
+                                    icon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Padding,
+                                            contentDescription = null,
+                                        )
+                                    },
+                                )
+                                SliderPreference(
+                                    modifier = gemPreferenceModifier(),
+                                    value = pushupSizeState,
+                                    sliderValue = pushupSizeSliderState,
+                                    onValueChange = {
+                                        appSettingsViewModel.updateTuningField(TuningField.PUSHUP_SIZE, it.toInt())
+                                    },
+                                    onSliderValueChange = { pushupSizeSliderState = it },
+                                    valueRange = 0f..250f,
+                                    title = {
+                                        val bottomOffsetStr = stringResource(R.string.bottom_offset, pushupSizeSliderState.toInt().toString())
+                                        Text(bottomOffsetStr)
+                                    },
+                                    icon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.VerticalAlignTop,
+                                            contentDescription = null,
+                                        )
+                                    },
+                                )
+                            }
+                            KeyboardTuningPage.LABELS -> {
+                                SwitchPreference(
+                                    modifier = gemPreferenceModifier(),
+                                    value = hideLettersState,
+                                    onValueChange = {
+                                        appSettingsViewModel.updateTuningField(TuningField.HIDE_LETTERS, it.toInt())
+                                    },
+                                    title = {
+                                        Text(stringResource(R.string.hide_letters))
+                                    },
+                                    icon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.HideImage,
+                                            contentDescription = null,
+                                        )
+                                    },
+                                )
+
+                                SwitchPreference(
+                                    modifier = gemPreferenceModifier(),
+                                    value = hideSymbolsState,
+                                    onValueChange = {
+                                        appSettingsViewModel.updateTuningField(TuningField.HIDE_SYMBOLS, it.toInt())
+                                    },
+                                    title = {
+                                        Text(stringResource(R.string.hide_symbols))
+                                    },
+                                    icon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.HideImage,
+                                            contentDescription = null,
+                                        )
+                                    },
+                                )
+
+                                val legendContext = LocalContext.current
+                                val showControlLegends = rememberControlLegendsEnabled()
+                                SwitchPreference(
+                                    modifier = gemPreferenceModifier(),
+                                    value = showControlLegends,
+                                    onValueChange = { ControlLegendPreferences.setEnabled(legendContext, it) },
+                                    title = { Text(stringResource(R.string.show_control_legends)) },
+                                    summary = { Text(stringResource(R.string.show_control_legends_description)) },
+                                    icon = { Icon(Icons.Outlined.Visibility, contentDescription = null) },
+                                )
+
+                                SliderPreference(
+                                    modifier = gemPreferenceModifier(),
+                                    value = keyBorderWidthState,
+                                    sliderValue = keyBorderWidthSliderState,
+                                    onValueChange = {
+                                        appSettingsViewModel.updateTuningField(TuningField.KEY_BORDER_WIDTH, it.toInt())
+                                    },
+                                    onSliderValueChange = { keyBorderWidthSliderState = it },
+                                    valueRange = 0f..50f,
+                                    title = {
+                                        val keyBorderWidthStr = stringResource(R.string.key_border_width, keyBorderWidthSliderState.toInt().toString())
+                                        Text(keyBorderWidthStr)
+                                    },
+                                    icon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.BorderOuter,
+                                            contentDescription = null,
+                                        )
+                                    },
+                                )
+                                SliderPreference(
+                                    modifier = gemPreferenceModifier(),
+                                    value = keyRadiusState,
+                                    sliderValue = keyRadiusSliderState,
+                                    onValueChange = {
+                                        appSettingsViewModel.updateTuningField(TuningField.KEY_RADIUS, it.toInt())
+                                    },
+                                    onSliderValueChange = { keyRadiusSliderState = it },
+                                    valueRange = 0f..100f,
+                                    title = {
+                                        val keyRadiusStr = stringResource(R.string.key_radius, keyRadiusSliderState.toInt().toString())
+                                        Text(keyRadiusStr)
+                                    },
+                                    icon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.RoundedCorner,
+                                            contentDescription = null,
+                                        )
+                                    },
+                                )
+                            }
+                            KeyboardTuningPage.MOTION -> {
+                                SwitchPreference(
+                                    modifier = gemPreferenceModifier(),
+                                    value = showToastOnLayoutSwitchState,
+                                    onValueChange = {
+                                        appSettingsViewModel.updateTuningField(TuningField.SHOW_TOAST_ON_LAYOUT_SWITCH, it.toInt())
+                                    },
+                                    title = {
+                                        Text(stringResource(R.string.show_toast_on_layout_switch))
+                                    },
+                                    icon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Mail,
+                                            contentDescription = null,
+                                        )
+                                    },
+                                )
+                                SwitchPreference(
+                                    modifier = gemPreferenceModifier(),
+                                    value = disableFullscreenEditorState,
+                                    onValueChange = {
+                                        appSettingsViewModel.updateTuningField(TuningField.DISABLE_FULLSCREEN_EDITOR, it.toInt())
+                                    },
+                                    title = {
+                                        Text(stringResource(R.string.disable_fullscreen_editor))
+                                    },
+                                    icon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.WebAssetOff,
+                                            contentDescription = null,
+                                        )
+                                    },
+                                )
+
+                                SliderPreference(
+                                    modifier = gemPreferenceModifier(),
+                                    value = animationSpeedState,
+                                    sliderValue = animationSpeedSliderState,
+                                    onValueChange = {
+                                        appSettingsViewModel.updateTuningField(TuningField.ANIMATION_SPEED, it.toInt())
+                                    },
+                                    onSliderValueChange = { animationSpeedSliderState = it },
+                                    valueRange = 0f..500f,
+                                    title = {
+                                        val animationSpeedStr = stringResource(R.string.animation_speed, animationSpeedSliderState.toInt().toString())
+                                        Text(animationSpeedStr)
+                                    },
+                                    icon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Animation,
+                                            contentDescription = null,
+                                        )
+                                    },
+                                )
+                                SliderPreference(
+                                    modifier = gemPreferenceModifier(),
+                                    value = animationHelperSpeedState,
+                                    sliderValue = animationHelperSpeedSliderState,
+                                    onValueChange = {
+                                        appSettingsViewModel.updateTuningField(TuningField.ANIMATION_HELPER_SPEED, it.toInt())
+                                    },
+                                    onSliderValueChange = { animationHelperSpeedSliderState = it },
+                                    valueRange = 0f..500f,
+                                    title = {
+                                        val animationHelperSpeedStr =
+                                            stringResource(
+                                                R.string.animation_helper_speed,
+                                                animationHelperSpeedSliderState
+                                                    .toInt()
+                                                    .toString(),
+                                            )
+                                        Text(animationHelperSpeedStr)
+                                    },
+                                    icon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Visibility,
+                                            contentDescription = null,
+                                        )
+                                    },
+                                )
+                            }
+                            KeyboardTuningPage.VIBRATION -> {
+                                SwitchPreference(
+                                    modifier = gemPreferenceModifier(),
+                                    value = vibrateOnTapState,
+                                    onValueChange = {
+                                        appSettingsViewModel.updateTuningField(TuningField.VIBRATE_ON_TAP, it.toInt())
+                                    },
+                                    title = {
+                                        Text(stringResource(R.string.vibrate_on_tap))
+                                    },
+                                    summary = {
+                                        Text(stringResource(R.string.vibrate_warning))
+                                    },
+                                    icon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Vibration,
+                                            contentDescription = null,
+                                        )
+                                    },
+                                )
+                                SwitchPreference(
+                                    modifier = gemPreferenceModifier(),
+                                    enabled = settings?.slideEnabled?.toBool() == true,
+                                    value = vibrateOnSlideState,
+                                    onValueChange = {
+                                        appSettingsViewModel.updateTuningField(TuningField.VIBRATE_ON_SLIDE, it.toInt())
+                                    },
+                                    title = {
+                                        Text(stringResource(R.string.vibrate_on_slide))
+                                    },
+                                    summary = {
+                                        if (settings?.slideEnabled?.toBool() == true) {
+                                            Text(stringResource(R.string.vibrate_slide_note))
+                                        } else {
+                                            Text(stringResource(R.string.vibrate_slide_warning))
+                                        }
+                                    },
+                                    icon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.LinearScale,
+                                            contentDescription = null,
+                                        )
+                                    },
+                                )
+                                GemNavigationPreference(
+                                    title = { Text(stringResource(R.string.settings_entry_feedback)) },
+                                    summary = { Text(stringResource(R.string.settings_entry_feedback_summary)) },
+                                    onClick = { navController.navigate(SettingsSection.SOUND.route) },
+                                )
+                            }
+                        }
+                        SettingsDivider()
+                        TestOutTextField()
+                    }
                 }
             }
         },
