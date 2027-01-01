@@ -76,6 +76,11 @@ private val preferences =
         add(SyncCategory.EFFECTS, "keywi_typing_overlay", ValueType.FLOAT, "opacity", "size")
         add(SyncCategory.KAOMOJI, "keywi_kaomoji_preferences", ValueType.STRINGS, "favorites")
         add(SyncCategory.DEVICE, "keywi_power_preferences", ValueType.TEXT, "mode")
+        add(SyncCategory.GENERAL, "context_engine_preferences", ValueType.BOOLEAN, "adapt_to_field", "smart_enter", "suppress_sensitive_suggestions", "preserve_email_and_url_tokens")
+        add(SyncCategory.LAYOUTS, "keywi_gem_cut_preferences", ValueType.TEXT, "active_facet")
+        add(SyncCategory.THEMES, "suggestion_motion_preferences", ValueType.TEXT, "motion_style")
+        add(SyncCategory.GENERAL, "keywi_settings_appearance", ValueType.BOOLEAN, "follow_keyboard_theme", "section_accents")
+        add(SyncCategory.GENERAL, "keywi_chroma_desk", ValueType.TEXT, "recent")
         add(SyncCategory.GENERAL, "keywi_control_legends", ValueType.BOOLEAN, "enabled")
         add(SyncCategory.GENERAL, "keywi_control_appearance", ValueType.TEXT, "glass_rail_pattern", "glass_rail_density", "glass_rail_intensity")
         add(SyncCategory.GENERAL, "keywi_appearance_preferences", ValueType.BOOLEAN, "custom_keyboard_backgrounds_enabled")
@@ -209,6 +214,9 @@ internal class LocalConfiguration(
     }
 
     fun capture(categories: Set<SyncCategory>): Configuration {
+        // Finish the theme engine's one-time migration before collecting any preference records.
+        // Otherwise migration may update effects during the first capture and invalidate its hash.
+        if (SyncCategory.THEMES in categories) ThemeEngine.ensureMigrated(context)
         val records = mutableMapOf<String, ConfigRecord>()
         val fields = roomFields.filterKeys { categoryOf(it) in categories }
         if (fields.isNotEmpty()) {
@@ -278,7 +286,13 @@ internal class LocalConfiguration(
             val saved = ThemeEngine.listThemes(context).filter { it.id !in builtIns }
             val custom =
                 when {
-                    permanent == null -> ThemeEngine.customPreview(context)
+                    permanent == null -> ThemeEngine.customPreview(context).let { preview ->
+                        // Live effects are separate configuration records; preserve the stored
+                        // theme's effect pack independently, so choosing one conflict cannot
+                        // silently change the value of another theme or effect record.
+                        val stored = ThemeEngine.loadCustom(context)
+                        preview.copy(soundPack = stored.soundPack, actionGifs = stored.actionGifs)
+                    }
                     permanent.id == CUSTOM_THEME_ID -> permanent
                     else -> ThemeEngine.loadCustom(context)
                 }

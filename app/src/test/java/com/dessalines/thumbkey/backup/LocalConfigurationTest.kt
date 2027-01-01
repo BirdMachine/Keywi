@@ -68,6 +68,20 @@ class LocalConfigurationTest {
     }
 
     @Test
+    fun fullSharedCaptureIsRepeatableAndRoundTripsThemePackage() {
+        settings
+        val local = LocalConfiguration(context)
+        val categories = portableCategories(false, false)
+        val first = local.capture(categories)
+        assertEquals(first, local.capture(categories))
+        local.validate(first)
+        assertTrue(first.records.containsKey("THEMES/theme/custom"))
+        val archive = ByteArrayOutputStream().also { local.archive(it, first) }.toByteArray()
+        val restored = BackupArchive.read(archive.inputStream(), local::cache)
+        assertEquals(first, restored)
+    }
+
+    @Test
     fun archiveCanOptInDeviceSettingsButCloudNeverDoes() {
         assertTrue(SyncCategory.DEVICE in portableCategories(false, true))
         assertFalse(SyncCategory.DEVICE in portableCategories(true, false))
